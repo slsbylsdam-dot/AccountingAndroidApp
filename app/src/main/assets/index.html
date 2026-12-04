@@ -1,0 +1,2082 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>النظام المحاسبي الشامل - مخاريج البئر والمشاريع المشتركة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+    </script>
+    <style>
+        * { box-sizing: border-box; font-family: 'Cairo', sans-serif; margin: 0; padding: 0; }
+        body { background-color: #f4f7f6; color: #333; padding: 10px; }
+        .container { max-width: 1000px; margin: 0 auto; background: #fff; padding: 15px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        h2 { text-align: center; color: #0b5ed7; font-size: 22px; margin-bottom: 5px; }
+        .subtitle { text-align: center; font-size: 13px; color: #6c757d; margin-bottom: 20px; line-height: 1.5; }
+        .cloud-box { background: #f0f7ff; border: 1px solid #b6d4fe; border-radius: 10px; padding: 12px; margin-bottom: 15px; }
+        .cloud-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+        .cloud-badge { font-size: 12px; font-weight: bold; padding: 4px 10px; border-radius: 20px; background: #e2e8f0; color: #1e293b; }
+        .cloud-badge.ok { background: #d1e7dd; color: #0f5132; }
+        .cloud-badge.err { background: #f8d7da; color: #842029; }
+        .cloud-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-bottom: 10px; }
+        @media(min-width: 640px) { .cloud-grid { grid-template-columns: 1fr 1fr; } }
+        .cloud-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .cloud-actions button { width: auto; flex: 1; min-width: 120px; font-size: 12px; padding: 8px 10px; }
+        .cloud-status-msg { margin-top: 8px; font-size: 12px; font-weight: 600; color: #0b5ed7; }
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .card { background: #e7f1ff; border-right: 5px solid #0d6efd; padding: 12px; border-radius: 8px; }
+        .card.partner-card { background: #e8f5e9; border-right-color: #198754; }
+        .card h3 { font-size: 13px; color: #495057; margin-bottom: 5px; }
+        .card .value { font-size: 15px; font-weight: bold; color: #0b5ed7; }
+        .settlement-card { background: #fff; border: 1px solid #dee2e6; border-right: 5px solid #0d6efd; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+        .form-container { background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #dee2e6; }
+        .form-container h3 { margin-bottom: 10px; font-size: 15px; color: #333; }
+        .form-group { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        @media(min-width: 768px) { .form-group { grid-template-columns: 1fr 2fr 1fr 1fr auto; } }
+        .form-group-payment { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        @media(min-width: 768px) { .form-group-payment { grid-template-columns: 1fr 2fr 1fr 1.5fr auto; } }
+        input, select, button, textarea { padding: 10px; font-size: 14px; border: 1px solid #ced4da; border-radius: 6px; width: 100%; }
+        button { background-color: #198754; color: white; border: none; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        button:hover { background-color: #157347; }
+        .action-bar { display: flex; gap: 8px; margin-bottom: 20px; flex-direction: column; }
+        @media(min-width: 576px) { .action-bar { flex-direction: row; flex-wrap: wrap; } }
+        .action-bar button, .action-bar label { flex: 1; min-width: 110px; font-size: 12px; padding: 10px; text-align: center; border-radius: 6px; cursor: pointer; font-weight: bold; color: white; display: inline-flex; align-items: center; justify-content: center; }
+        .btn-pdf { background-color: #dc3545; }
+        .btn-whatsapp { background-color: #25d366; }
+        .btn-setup { background-color: #6f42c1; }
+        .btn-losses { background-color: #fd7e14; }
+        .btn-new-account { background-color: #20c997; }
+        .btn-general-stmt { background-color: #0b5ed7; }
+        .btn-import { background-color: #ffc107; color: #000; }
+        .btn-payment { background-color: #0dcaf0; color: #000; }
+        .btn-excel { background-color: #198754; }
+        .btn-delete-account { background-color: #6c757d; }
+        .btn-notifications { background-color: #ffc107; color: #000; }
+        .btn-audit { background-color: #495057; }
+        .btn-share-whatsapp { background-color: #25d366; color: white; padding: 8px 12px; font-size: 13px; border-radius: 5px; margin-top: 10px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .table-responsive { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; min-width: 600px; }
+        th, td { padding: 10px 8px; text-align: right; border-bottom: 1px solid #dee2e6; font-size: 13px; }
+        th { background-color: #f8f9fa; color: #495057; font-weight: 600; }
+        .action-buttons-cell { display: flex; gap: 5px; }
+        .btn-action { padding: 6px 10px; font-size: 12px; border-radius: 4px; cursor: pointer; border: none; color: #fff; }
+        .edit-btn { background-color: #ffc107; color: #000; }
+        .delete-btn { background-color: #dc3545; }
+        .badge { background: #e2e3e5; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; display: inline-block; }
+        .badge-partner { background: #d1e7dd; color: #0f5132; }
+        .badge-payment { background: #cff4fc; color: #055160; }
+        .badge-revenue { background: #d4edda; color: #155724; }
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center; padding: 15px; }
+        .modal-content { background: #fff; width: 100%; max-width: 850px; max-height: 90vh; overflow-y: auto; padding: 20px; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); position: relative; }
+        .close-modal { position: absolute; top: 15px; left: 15px; background: #dc3545; color: white; border: none; width: 30px; height: 30px; border-radius: 50%; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .partner-input-row { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+        .hidden { display: none !important; }
+        @media print {
+            body { background: #fff !important; padding: 0 !important; }
+            .no-export, .modal-overlay { display: none !important; }
+            #tempPartnerPrintHost { display: block !important; width: 100% !important; max-width: 100% !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="pdfContent">
+    <!-- شريط الدخول والمزامنة السحابية -->
+    <div class="cloud-box no-export" id="cloudBar">
+        <div class="cloud-top">
+            <div>
+                <strong>☁️ المزامنة السحابية الفورية (Supabase)</strong>
+                <span id="appVersionBadge" class="cloud-badge" style="background:#dbeafe;color:#1e40af;margin-right:6px;">الإصدار 5.3</span>
+                <span id="cloudUserText" style="font-size: 12px; color: #495057; margin-right: 8px;">غير مسجل دخول</span>
+            </div>
+            <span class="cloud-badge" id="cloudBadge">غير متصل</span>
+        </div>
+        <div class="cloud-grid" id="cloudLoginFields">
+            <input type="email" id="cloudEmail" placeholder="البريد الإلكتروني للشريك">
+            <input type="password" id="cloudPassword" placeholder="كلمة المرور">
+        </div>
+        <div class="cloud-actions">
+            <button type="button" id="btnCloudLogin" onclick="cloudSignIn()" style="background:#0b5ed7;">🔐 دخول ومزامنة</button>
+            <button type="button" onclick="pullCloudState(false)" style="background:#198754;">⬇️ سحب من السحابة</button>
+            <button type="button" onclick="pushCloudState(false)" style="background:#6f42c1;">⬆️ رفع إلى السحابة</button>
+            <button type="button" id="btnCloudLogout" class="hidden" onclick="cloudSignOut()" style="background:#dc3545;">🚪 خروج</button>
+        </div>
+        <div class="cloud-status-msg" id="cloudMsg"></div>
+    </div>
+
+    <div style="background: #e9ecef; padding: 10px; border-radius: 8px; margin-bottom: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;" class="no-export">
+        <label style="font-weight: bold; font-size: 13px; color: #495057;">اختر كشف الحساب:</label>
+        <select id="projectSelector" onchange="switchProject(this.value)" style="flex: 1; min-width: 200px; font-weight: bold; color: #0b5ed7;"></select>
+    </div>
+
+    <h2 id="displayProjectName">حسابات مخاريج البئر محلي</h2>
+    <div class="subtitle" id="displayProjectDesc">تخص البئر المشتركة بين: أولاد عبده أحمد حسين، أولاد صالح أحمد حسين، وأولاد حسين أحمد حسين</div>
+
+    <div class="action-bar no-export" id="actionBar">
+        <button class="btn-new-account" type="button" onclick="openNewAccountModal()">📁 مشروع جديد</button>
+        <button class="btn-setup" type="button" onclick="openSetupModal()">⚙️ إعدادات الشركاء</button>
+        <button class="btn-general-stmt" type="button" onclick="openGeneralModal()">📋 الكشف العام</button>
+        <button class="btn-import" type="button" onclick="openImportModal()">📥 استيراد بيانات</button>
+        <button class="btn-excel" type="button" onclick="exportToExcel()">📊 تصدير إكسل</button>
+        <button class="btn-pdf" type="button" onclick="exportPDF()">📄 تصدير PDF</button>
+        <button type="button" style="background-color: #0d6efd;" onclick="openPartnerStatementModal()">📑 كشف حساب شريك / شركاء</button>
+        <button class="btn-whatsapp" type="button" onclick="downloadPdfAndOpenWhatsApp()">💬 واتساب</button>
+        <button class="btn-notifications" type="button" onclick="openNotificationsModal()">🔔 التنبيهات</button>
+        <button class="btn-losses" type="button" onclick="openLossesModal()">📉 الخسائر</button>
+        <button class="btn-audit" type="button" onclick="openAuditModal()">🕒 سجل التدقيق</button>
+        <button type="button" style="background:#7952b3;" onclick="document.getElementById('partnerSettlementSection').scrollIntoView({behavior:'smooth'});">🔁 تسويات بين الشركاء</button>
+        <button class="btn-delete-account" type="button" onclick="deleteCurrentAccount()">🗑️ حذف الكشف الحالي</button>
+    </div>
+
+    <!-- 1. نموذج المصاريف -->
+    <div class="form-container no-export" id="formContainer">
+        <h3 id="formTitle">➕ إضافة مصروف أو تكلفة جديدة</h3>
+        <input type="hidden" id="editIndex" value="-1">
+        <div class="form-group">
+            <input type="date" id="dateInput">
+            <input type="text" id="descInput" placeholder="التفاصيل...">
+            <input type="number" id="amountInput" placeholder="المبلغ">
+            <div>
+                <select id="payerSelect">
+                    <option value="صندوق البئر (مشترك)">صندوق البئر (مشترك)</option>
+                </select>
+            </div>
+            <button type="button" id="saveBtn" onclick="saveExpense()">إضافة القيد</button>
+        </div>
+    </div>
+
+    <!-- 2. نموذج الإيرادات ومبيعات الأصول -->
+    <div class="form-container no-export" style="background-color: #e8f5e9; border-color: #81c784;" id="revenueFormContainer">
+        <h3 id="revenueFormTitle" style="color: #198754;">💰 تسجيل إيراد أو مبيعات أصول (معدات تالفة الخ)</h3>
+        <input type="hidden" id="editRevenueIndex" value="-1">
+        <div class="form-group-payment">
+            <input type="date" id="revDateInput">
+            <input type="text" id="revDescInput" placeholder="بيان الإيراد / المباع...">
+            <input type="number" id="revAmountInput" placeholder="مبلغ الإيراد">
+            <div>
+                <select id="revReceiverSelect">
+                    <option value="صندوق البئر (مشترك)">صندوق البئر (مشترك)</option>
+                </select>
+            </div>
+            <button type="button" style="background-color: #198754;" onclick="saveRevenue()" id="saveRevenueBtn">تسجيل الإيراد</button>
+        </div>
+    </div>
+
+    <!-- 3. نموذج الدفعات النقدية -->
+    <div class="form-container no-export" style="background-color: #e3f2fd; border-color: #90caf9;" id="paymentFormContainer">
+        <h3 id="paymentFormTitle" style="color: #0d6efd;">💵 تسجيل دفعة نقدية / تسديد من شريك</h3>
+        <input type="hidden" id="editPaymentIndex" value="-1">
+        <div class="form-group-payment">
+            <input type="date" id="payDateInput">
+            <input type="text" id="payDescInput" placeholder="بيان الدفعة النقدية">
+            <input type="number" id="payAmountInput" placeholder="المبلغ المسدد">
+            <div>
+                <select id="payPartnerSelect"></select>
+            </div>
+            <button type="button" class="btn-payment" onclick="savePartnerPayment()" id="savePaymentBtn">تسجيل الدفعة</button>
+        </div>
+    </div>
+
+    <!-- جدول المصاريف -->
+    <h3 style="margin-bottom: 10px; color: #0b5ed7; font-size: 16px;">📋 سجل العمليات والمصاريف والتكاليف</h3>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>التاريخ</th>
+                    <th>التفاصيل</th>
+                    <th>المبلغ</th>
+                    <th>الجهة الدافعة</th>
+                    <th id="actionHeader" class="no-export">إجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="expenseTableBody"></tbody>
+        </table>
+    </div>
+
+    <!-- جدول الإيرادات -->
+    <h3 style="margin-top: 25px; margin-bottom: 10px; color: #198754; font-size: 16px;">📈 سجل الإيرادات ومبيعات الأصول</h3>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>التاريخ</th>
+                    <th>البيان</th>
+                    <th>المبلغ المقبوض</th>
+                    <th>مستلم الكاش</th>
+                    <th id="revenueActionHeader" class="no-export">إجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="revenueTableBody"></tbody>
+        </table>
+    </div>
+
+    <!-- جدول التسديدات -->
+    <h3 style="margin-top: 25px; margin-bottom: 10px; color: #0dcaf0; font-size: 16px;">💳 سجل الدفعات النقدية والتسديدات الخاصة بالشركاء</h3>
+    <div class="table-responsive">
+        <table>
+            <thead>
+                <tr>
+                    <th>التاريخ</th>
+                    <th>البيان</th>
+                    <th>المبلغ المسدد</th>
+                    <th>الشريك المسدد</th>
+                    <th id="paymentActionHeader" class="no-export">إجراءات</th>
+                </tr>
+            </thead>
+            <tbody id="paymentTableBody"></tbody>
+        </table>
+    </div>
+
+
+    <section id="partnerSettlementSection" class="form-container no-export" style="background:#f4effb;border-color:#b9a0df;margin-top:24px;">
+        <h3 style="color:#6841a5;">🔁 تسوية مباشرة بين الشركاء</h3>
+        <p style="font-size:13px;line-height:1.8;color:#51445f;">
+            يُستخدم هذا القيد عندما يدفع شريك مبلغاً مباشرةً لشريك آخر لتسوية مستحقات بينهما.
+            لا يُسجل كمصروف أو إيراد أو دفعة لصندوق المشروع، ولا يغيّر إجمالي تكلفة المشروع.
+        </p>
+        <div class="form-group">
+            <input type="date" id="settlementDateInput">
+            <input type="text" id="settlementDescInput" placeholder="البيان / سبب التسوية">
+            <input type="number" min="0.01" step="0.01" id="settlementAmountInput" placeholder="المبلغ">
+            <select id="settlementFromSelect" aria-label="الشريك الدافع"></select>
+            <select id="settlementToSelect" aria-label="الشريك المستلم"></select>
+            <button type="button" style="background:#6841a5;" onclick="savePartnerSettlement()">تسجيل التسوية</button>
+        </div>
+    </section>
+    <h3 style="margin:18px 0 10px;color:#6841a5;font-size:16px;">📒 سجل التسويات المباشرة بين الشركاء</h3>
+    <div class="table-responsive">
+        <table>
+            <thead><tr><th>التاريخ</th><th>البيان</th><th>المبلغ</th><th>الشريك الدافع</th><th>الشريك المستلم</th><th class="no-export">إجراءات</th></tr></thead>
+            <tbody id="partnerSettlementsTableBody"></tbody>
+        </table>
+    </div>
+
+    <hr style="margin: 25px 0; border: 0; border-top: 1px solid #dee2e6;">
+
+    <h3 style="margin-bottom: 12px; color: #0b5ed7; font-size: 16px;">📊 الملخص المالي لحساب المشروع</h3>
+    <div class="cards-grid" id="summaryCardsGrid"></div>
+
+    <h3 style="margin-bottom: 12px; color: #0b5ed7; font-size: 16px;">🔄 تسوية الحسابات النهائية وملخصات الشركاء</h3>
+    <div style="margin-bottom: 20px;" class="cards-grid" id="settlementCards"></div>
+</div>
+
+<!-- النوافذ المنبثقة -->
+<div class="modal-overlay" id="newAccountModal">
+    <div class="modal-content">
+        <button class="close-modal" type="button" onclick="closeNewAccountModal()">✕</button>
+        <h2 style="color: #20c997; margin-bottom: 15px;">📁 إنشاء كشف حساب / مشروع جديد</h2>
+        <div class="form-container" style="background: #e6fcf5;">
+            <label style="font-weight: bold; font-size: 13px; display: block; margin-bottom: 5px;">اسم كشف الحساب أو المشروع الجديد:</label>
+            <input type="text" id="newAccountName" placeholder="مثال: مشروع بئر إضافي / استصلاح أرض..." style="margin-bottom: 12px;">
+            <label style="font-weight: bold; font-size: 13px; display: block; margin-bottom: 5px;">وصف مختصر:</label>
+            <input type="text" id="newAccountDesc" placeholder="تفاصيل الشركاء والنشاط..." style="margin-bottom: 15px;">
+        </div>
+        <button type="button" onclick="createNewAccount()" style="background-color: #20c997; width: 100%; padding: 12px; font-size: 15px;">🚀 إنشاء والانتقال إليه فوراً</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="setupModal">
+    <div class="modal-content">
+        <button class="close-modal" type="button" onclick="closeSetupModal()">✕</button>
+        <h2 style="color: #6f42c1; margin-bottom: 15px;">⚙️ إعدادات المشروع والتحكم بالشركاء</h2>
+        <div class="form-container" style="background: #f3e8ff;">
+            <label style="font-weight: bold; font-size: 13px; display: block; margin-bottom: 5px;">اسم المشروع أو النشاط:</label>
+            <input type="text" id="setupProjectName" placeholder="أدخل اسم المشروع..." style="margin-bottom: 12px;">
+            <label style="font-weight: bold; font-size: 13px; display: block; margin-bottom: 5px;">وصف المشروع:</label>
+            <input type="text" id="setupProjectDesc" placeholder="تفاصيل الشركاء..." style="margin-bottom: 15px;">
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h3 style="font-size: 14px; color: #333; margin: 0;">قائمة الشركاء والنسب:</h3>
+            <span id="totalRateIndicator" style="font-size: 12px; font-weight: bold; color: #198754;">المجموع: 100%</span>
+        </div>
+        <div id="partnersInputsContainer"></div>
+        <button type="button" onclick="addPartnerInputRow()" style="background-color: #0d6efd; margin-top: 5px; margin-bottom: 20px; padding: 8px;">➕ إضافة شريك جديد</button>
+        <div style="display: flex; gap: 10px;">
+            <button type="button" onclick="saveProjectSettings()" style="background-color: #6f42c1; flex: 1; padding: 12px;">💾 حفظ التعديلات</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="importModal">
+    <div class="modal-content">
+        <button class="close-modal" type="button" onclick="closeImportModal()">✕</button>
+        <h2 style="color: #333; margin-bottom: 15px;">📥 استيراد بيانات العمليات من ملف سابق (Excel / CSV)</h2>
+        <div class="form-container" style="background: #fff9db;">
+            <p style="font-size: 13px; color: #666; margin-bottom: 10px; line-height: 1.6;">
+                يمكنك رفع ملف إكسل أو CSV يحتوي على العمليات السابقة. يجب أن يحتوي الملف على الأعمدة التالية:<br>
+                <strong>(التاريخ، التفاصيل، المبلغ، الجهة الدافعة/الشريك)</strong>
+            </p>
+            <input type="file" id="excelFileinput" accept=".xlsx, .xls, .csv" style="margin-bottom: 12px; background: #fff;">
+            <label style="font-weight: bold; font-size: 13px; display: block; margin-bottom: 5px;">نوع البيانات المراد استيرادها:</label>
+            <select id="importTypeSelect" style="margin-bottom: 15px;">
+                <option value="expenses">مصاريف وتكاليف</option>
+                <option value="revenues">إيرادات ومبيعات</option>
+                <option value="payments">دفعات نقدية للشركاء</option>
+            </select>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <button type="button" onclick="processExcelImport()" style="background-color: #198754; flex: 1; padding: 12px;">🚀 تنفيذ الاستيراد وإضافة البيانات</button>
+            <button type="button" onclick="downloadTemplate()" style="background-color: #6c757d; padding: 12px;">📄 تحميل نموذج فارغ</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="notificationsModal">
+    <div class="modal-content">
+        <button class="close-modal" type="button" onclick="closeNotificationsModal()">✕</button>
+        <h2 style="color: #ffc107; margin-bottom: 15px;">🔔 مركز الإشعارات والتنبيهات</h2>
+        <div class="form-container" style="background: #fff9db;">
+            <p style="font-size: 13px; color: #666; margin-bottom: 15px;">
+                قم بإرسال إشعار تذكير أو تنبيه بأرصدة المشروع الحالية والمديونيات لجميع الشركاء أو لشريك محدد عبر الواتساب مباشرة.
+            </p>
+            <label style="font-weight: bold; font-size: 13px; display: block; margin-bottom: 5px;">اختر المستهدف للإشعار:</label>
+            <select id="notificationTargetSelect" style="margin-bottom: 15px;">
+                <option value="all">جميع الشركاء (تقرير عام شامل)</option>
+            </select>
+            <label style="font-weight: bold; font-size: 13px; display: block; margin-bottom: 5px;">نص الإرسال / التنبيه الإضافي:</label>
+            <textarea id="notificationCustomMsg" rows="3" placeholder="اكتب ملاحظة أو تنبيه إضافي (اختياري)..." style="width:100%; padding:10px; border:1px solid #ced4da; border-radius:6px; margin-bottom:15px;"></textarea>
+        </div>
+        <button type="button" onclick="sendWhatsAppNotification()" style="background-color: #25d366; width: 100%; padding: 12px; font-size: 15px; color: white;">💬 إرسال الإشعار عبر الواتساب</button>
+    </div>
+</div>
+
+<div class="modal-overlay" id="generalModal">
+    <div class="modal-content">
+        <button class="close-modal" type="button" onclick="closeGeneralModal()">✕</button>
+        <h2 style="color: #0b5ed7; margin-bottom: 10px;">📋 نافذة كشف الحساب العام المستقل</h2>
+        <div class="subtitle">إدارة وإنشاء كشفيات تفصيلية وعامة مستقلة تماماً</div>
+        <div class="form-container">
+            <h3>➕ إضافة بند جديد للكشف العام</h3>
+            <input type="hidden" id="genEditIndex" value="-1">
+            <div class="form-group" style="grid-template-columns: 1fr 2fr 1fr auto;">
+                <input type="date" id="genDateInput">
+                <input type="text" id="genDescInput" placeholder="تفاصيل البند العام...">
+                <input type="number" id="genAmountInput" placeholder="المبلغ">
+                <button type="button" id="saveGenBtn" onclick="saveGeneralItem()" style="background-color: #0b5ed7;">إضافة بند</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead><tr><th>التاريخ</th><th>التفاصيل</th><th>المبلغ</th><th>إجراءات</th></tr></thead>
+                <tbody id="generalTableBody"></tbody>
+            </table>
+        </div>
+        <div style="margin-top: 15px; background: #e7f1ff; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-weight: bold; color: #0b5ed7;">إجمالي الكشف العام:</span>
+            <span id="genTotalValue" style="font-weight: bold; font-size: 16px; color: #0b5ed7;">0 ريـال</span>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="lossesModal">
+    <div class="modal-content">
+        <button class="close-modal" type="button" onclick="closeLossesModal()">✕</button>
+        <h2 style="color: #fd7e14; margin-bottom: 10px;">📉 سجل التكاليف والخسائر العامة</h2>
+        <div class="subtitle">المصاريف النثرية أو الخسائر المعزولة</div>
+        <div class="form-container">
+            <h3>➕ إضافة بند تكلفة أو خسارة</h3>
+            <input type="hidden" id="lossEditIndex" value="-1">
+            <div class="form-group" style="grid-template-columns: 1fr 2fr 1fr auto;">
+                <input type="date" id="lossDateInput">
+                <input type="text" id="lossDescInput" placeholder="التفاصيل...">
+                <input type="number" id="lossAmountInput" placeholder="المبلغ">
+                <button type="button" id="saveLossBtn" onclick="saveLossItem()" style="background-color: #fd7e14;">إضافة</button>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table>
+                <thead><tr><th>التاريخ</th><th>التفاصيل</th><th>المبلغ</th><th>إجراءات</th></tr></thead>
+                <tbody id="lossesTableBody"></tbody>
+            </table>
+        </div>
+        <div style="margin-top: 15px; background: #fff3cd; padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-weight: bold; color: #856404;">الإجمالي:</span>
+            <span id="lossesTotalValue" style="font-weight: bold; font-size: 16px; color: #856404;">0 ريـال</span>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="partnerStatementModal">
+    <div class="modal-content" style="max-width: 900px;">
+        <button class="close-modal" type="button" onclick="closePartnerStatementModal()">✕</button>
+        <h2 style="color: #0d6efd; margin-bottom: 8px;">📑 كشف حساب تفصيلي لشريك منفرد أو شركاء محددين</h2>
+        <div class="subtitle">اختر شريكاً واحداً أو أكثر لعرض وتصدير كشف حسابه التفصيلي (PDF / Excel / واتساب)</div>
+
+        <div class="form-container" style="background: #f0f7ff; border-color: #b6d4fe;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+                <strong style="font-size: 14px; color: #0b5ed7;">👥 حدد الشركاء المطلوبين في الكشف:</strong>
+                <div style="display: flex; gap: 6px;">
+                    <button type="button" onclick="toggleAllStatementPartners(true)" style="background:#0d6efd; width:auto; padding:5px 10px; font-size:12px;">تحديد الكل</button>
+                    <button type="button" onclick="toggleAllStatementPartners(false)" style="background:#6c757d; width:auto; padding:5px 10px; font-size:12px;">إلغاء التحديد</button>
+                </div>
+            </div>
+            <div id="partnerStatementCheckboxes" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-bottom: 12px;"></div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" onclick="renderPartnerStatementPreview()" style="background:#0b5ed7; flex:1; min-width:140px;">🔍 عرض وتحديث الكشف</button>
+                <button type="button" onclick="exportPartnerStatementPDF()" style="background:#dc3545; flex:1; min-width:140px;">📄 تصدير PDF</button>
+                <button type="button" onclick="exportPartnerStatementExcel()" style="background:#198754; flex:1; min-width:140px;">📊 تصدير Excel</button>
+                <button type="button" onclick="sharePartnerStatementWhatsApp()" style="background:#25d366; flex:1; min-width:140px;">💬 إرسال واتساب</button>
+            </div>
+        </div>
+
+        <div id="partnerStatementPrintableArea" style="background:#fff; padding:12px; border:1px solid #dee2e6; border-radius:8px;">
+            <div id="partnerStatementPreviewBody"></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="auditModal">
+    <div class="modal-content">
+        <button class="close-modal" type="button" onclick="closeAuditModal()">✕</button>
+        <h2 style="color: #495057; margin-bottom: 10px;">🕒 سجل التدقيق والرقابة</h2>
+        <div class="subtitle">توثيق العمليات والتغييرات والمزامنة السحابية</div>
+        <div class="table-responsive">
+            <table>
+                <thead><tr><th>الوقت والتاريخ</th><th>المستخدم</th><th>الإجراء</th><th>التفاصيل</th></tr></thead>
+                <tbody id="auditTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const APP_VERSION = "5.3.0";
+    const SUPABASE_URL = "https://rldujdxgiakkxwdwldaf.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_vj0hWyf7qoiV4a2qXhOZXQ_sIZID04M";
+    const WELL_STATE_ID = "main_well";
+
+    let sbClient = null;
+    let sbSession = null;
+    let sbChannel = null;
+    let isApplyingCloud = false;
+
+    const defaultWellPartners = [
+        { name: "أولاد عبده أحمد حسين", shareRate: 0.375 },
+        { name: "أولاد صالح أحمد حسين", shareRate: 0.375 },
+        { name: "أولاد حسين أحمد حسين", shareRate: 0.25 }
+    ];
+
+    const defaultWellExpenses = [
+        { date: "2026-08-13", desc: "بترول معبر العشي", amount: 5000, payer: "صندوق البئر (مشترك)" },
+        { date: "2026-08-14", desc: "بترول لاعسم", amount: 4000, payer: "صندوق البئر (مشترك)" },
+        { date: "2026-09-03", desc: "بترول تبع موضوع المناقله لاعند صالح عبد الله", amount: 5000, payer: "صندوق البئر (مشترك)" }
+    ];
+
+    let allProjects = JSON.parse(localStorage.getItem('all_accounting_projects_v4')) || {
+        "well_zilhwa": {
+            name: "حسابات مخاريج البئر محلي",
+            desc: "تخص البئر المشتركة بين: أولاد عبده أحمد حسين، أولاد صالح أحمد حسين، وأولاد حسين أحمد حسين",
+            partners: defaultWellPartners,
+            expenses: defaultWellExpenses,
+            partnerPayments: [],
+            revenues: [],
+            lossesItems: [],
+            generalStatement: [{ date: "2026-09-01", desc: "بند افتتاح الكشف العام", amount: 10000 }],
+            auditLog: []
+        }
+    };
+
+    let currentProjectId = localStorage.getItem('current_accounting_project_id_v4') || "well_zilhwa";
+    if (!allProjects[currentProjectId]) { currentProjectId = Object.keys(allProjects)[0]; }
+
+    let projectConfig = allProjects[currentProjectId];
+    let expenses = projectConfig.expenses || [];
+    let partnerPayments = projectConfig.partnerPayments || [];
+    let partnerSettlements = projectConfig.partnerSettlements || [];
+    let revenues = projectConfig.revenues || [];
+    let lossesItems = projectConfig.lossesItems || [];
+    let generalStatementItems = projectConfig.generalStatement || [];
+    let auditLogItems = projectConfig.auditLog || [];
+
+    let globalTotalExpenses = 0;
+    let globalTotalRevenues = 0;
+    let globalNetProjectCost = 0;
+    
+    let partnerExpSharesGlobal = {};
+    let partnerRevSharesGlobal = {};
+    let partnerPaidGlobal = {};
+    let partnerDirectPaymentsGlobal = {};
+    let partnerReceivedRevGlobal = {};
+
+    document.getElementById('dateInput').valueAsDate = new Date();
+    document.getElementById('payDateInput').valueAsDate = new Date();
+    document.getElementById('settlementDateInput').valueAsDate = new Date();
+    document.getElementById('revDateInput').valueAsDate = new Date();
+    document.getElementById('lossDateInput').valueAsDate = new Date();
+    document.getElementById('genDateInput').valueAsDate = new Date();
+
+    function initSupabase() {
+        if (window.supabase && SUPABASE_URL && SUPABASE_KEY) {
+            sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        }
+    }
+
+    function setCloudMsg(msg, isErr = false) {
+        const el = document.getElementById('cloudMsg');
+        el.textContent = msg;
+        el.style.color = isErr ? '#842029' : '#0f5132';
+    }
+
+    function setCloudBadge(mode, text) {
+        const badge = document.getElementById('cloudBadge');
+        badge.textContent = text;
+        badge.className = 'cloud-badge ' + (mode === 'ok' ? 'ok' : mode === 'err' ? 'err' : '');
+    }
+
+    function getActorEmail() {
+        return (sbSession && sbSession.user && sbSession.user.email) ? sbSession.user.email : 'مستخدم محلي';
+    }
+
+    function recordAudit(action, details) {
+        auditLogItems = projectConfig.auditLog || [];
+        auditLogItems.unshift({
+            time: new Date().toLocaleString('ar-YE'),
+            user: getActorEmail(),
+            action: action,
+            details: details
+        });
+        if (auditLogItems.length > 300) auditLogItems = auditLogItems.slice(0, 300);
+        projectConfig.auditLog = auditLogItems;
+    }
+
+    function updateCloudAuthUI() {
+        const loggedIn = Boolean(sbSession && sbSession.user);
+        document.getElementById('cloudLoginFields').classList.toggle('hidden', loggedIn);
+        document.getElementById('btnCloudLogin').classList.toggle('hidden', loggedIn);
+        document.getElementById('btnCloudLogout').classList.toggle('hidden', !loggedIn);
+        document.getElementById('cloudUserText').textContent = loggedIn
+            ? `الحساب النشط: ${sbSession.user.email}`
+            : 'غير مسجل دخول';
+    }
+
+    function buildCloudPayload() {
+        allProjects[currentProjectId] = projectConfig;
+        return {
+            allProjects: allProjects,
+            currentProjectId: currentProjectId
+        };
+    }
+
+    async function pushCloudState(silent = true) {
+        if (!sbClient || !sbSession) {
+            if (!silent) setCloudMsg('سجّل الدخول أولاً لرفع البيانات إلى السحابة.', true);
+            return;
+        }
+        try {
+            const payloadObj = buildCloudPayload();
+            const { error } = await sbClient.from('well_states').upsert({
+                id: WELL_STATE_ID,
+                user_id: sbSession.user.id,
+                payload: payloadObj,
+                updated_at: new Date().toISOString()
+            }, { onConflict: 'id' });
+            if (error) throw error;
+            setCloudBadge('ok', 'متصل ومزامن لحظياً');
+            if (!silent) setCloudMsg('تم رفع ومزامنة البيانات مع السحابة بنجاح.');
+        } catch (err) {
+            setCloudBadge('err', 'خطأ في المزامنة');
+            if (!silent) setCloudMsg('تعذر الرفع إلى السحابة: ' + err.message, true);
+        }
+    }
+
+    function applyRemotePayload(remotePayload) {
+        if (!remotePayload || !remotePayload.allProjects) return;
+        isApplyingCloud = true;
+        allProjects = remotePayload.allProjects;
+        currentProjectId = (remotePayload.currentProjectId && allProjects[remotePayload.currentProjectId])
+            ? remotePayload.currentProjectId
+            : Object.keys(allProjects)[0];
+        projectConfig = allProjects[currentProjectId];
+        expenses = projectConfig.expenses || [];
+        partnerPayments = projectConfig.partnerPayments || [];
+        partnerSettlements = projectConfig.partnerSettlements || [];
+        revenues = projectConfig.revenues || [];
+        lossesItems = projectConfig.lossesItems || [];
+        generalStatementItems = projectConfig.generalStatement || [];
+        auditLogItems = projectConfig.auditLog || [];
+        localStorage.setItem('all_accounting_projects_v4', JSON.stringify(allProjects));
+        localStorage.setItem('current_accounting_project_id_v4', currentProjectId);
+        renderSystem();
+        isApplyingCloud = false;
+    }
+
+    async function pullCloudState(silent = false) {
+        if (!sbClient || !sbSession) {
+            if (!silent) setCloudMsg('سجّل الدخول أولاً لسحب البيانات من السحابة.', true);
+            return;
+        }
+        try {
+            const { data: row, error } = await sbClient
+                .from('well_states')
+                .select('payload')
+                .eq('id', WELL_STATE_ID)
+                .maybeSingle();
+            if (error) throw error;
+            if (row && row.payload && row.payload.allProjects) {
+                applyRemotePayload(row.payload);
+                setCloudBadge('ok', 'متصل ومزامن لحظياً');
+                if (!silent) setCloudMsg('تم سحب وتحديث البيانات من السحابة بنجاح.');
+            } else {
+                await pushCloudState(true);
+                setCloudBadge('ok', 'متصل ومزامن لحظياً');
+                if (!silent) setCloudMsg('تم تهيئة سجل البئر السحابي بنجاح.');
+            }
+        } catch (err) {
+            setCloudBadge('err', 'تعذر سحب البيانات');
+            if (!silent) setCloudMsg('تعذر سحب البيانات: ' + err.message, true);
+        }
+    }
+
+    function subscribeCloudRealtime() {
+        if (!sbClient || !sbSession) return;
+        if (sbChannel) {
+            sbClient.removeChannel(sbChannel);
+            sbChannel = null;
+        }
+        sbChannel = sbClient
+            .channel('well_states_comprehensive_rt')
+            .on(
+                'postgres_changes',
+                { event: '*', schema: 'public', table: 'well_states', filter: `id=eq.${WELL_STATE_ID}` },
+                (payload) => {
+                    if (isApplyingCloud || !payload.new || !payload.new.payload) return;
+                    applyRemotePayload(payload.new.payload);
+                    setCloudBadge('ok', 'تم التحديث الفوري من السحابة');
+                }
+            )
+            .subscribe();
+    }
+
+    async function cloudSignIn() {
+        initSupabase();
+        if (!sbClient) { setCloudMsg('مكتبة Supabase غير متاحة.', true); return; }
+        const email = document.getElementById('cloudEmail').value.trim();
+        const password = document.getElementById('cloudPassword').value;
+        if (!email || !password) { setCloudMsg('أدخل البريد الإلكتروني وكلمة المرور.', true); return; }
+        setCloudMsg('جاري تسجيل الدخول...');
+        const { data: authData, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) {
+            setCloudBadge('err', 'فشل الدخول');
+            setCloudMsg('فشل تسجيل الدخول: ' + error.message, true);
+            return;
+        }
+        sbSession = authData.session;
+        updateCloudAuthUI();
+        await pullCloudState(true);
+        subscribeCloudRealtime();
+        recordAudit('تسجيل دخول', 'دخول ناجح وتفعيل المزامنة الفورية');
+        saveData();
+        setCloudBadge('ok', 'متصل ومزامن لحظياً');
+        setCloudMsg('تم تسجيل الدخول وتفعيل المزامنة الفورية بنجاح.');
+    }
+
+    async function cloudSignOut() {
+        if (sbClient) await sbClient.auth.signOut();
+        if (sbChannel && sbClient) {
+            sbClient.removeChannel(sbChannel);
+            sbChannel = null;
+        }
+        sbSession = null;
+        updateCloudAuthUI();
+        setCloudBadge('', 'غير متصل');
+        setCloudMsg('تم تسجيل الخروج.');
+    }
+
+    function saveData() {
+        projectConfig.expenses = expenses;
+        projectConfig.partnerPayments = partnerPayments;
+        projectConfig.partnerSettlements = partnerSettlements;
+        projectConfig.revenues = revenues;
+        projectConfig.lossesItems = lossesItems;
+        projectConfig.generalStatement = generalStatementItems;
+        projectConfig.auditLog = auditLogItems;
+        allProjects[currentProjectId] = projectConfig;
+        localStorage.setItem('all_accounting_projects_v4', JSON.stringify(allProjects));
+        localStorage.setItem('current_accounting_project_id_v4', currentProjectId);
+        if (!isApplyingCloud && sbClient && sbSession) {
+            pushCloudState(true);
+        }
+    }
+
+    function updateProjectSelector() {
+        const selector = document.getElementById('projectSelector');
+        selector.innerHTML = '';
+        for (let id in allProjects) {
+            let opt = document.createElement('option');
+            opt.value = id;
+            opt.innerText = allProjects[id].name;
+            if (id === currentProjectId) opt.selected = true;
+            selector.appendChild(opt);
+        }
+    }
+
+    function switchProject(id) {
+        if (allProjects[id]) {
+            currentProjectId = id;
+            projectConfig = allProjects[id];
+            expenses = projectConfig.expenses || [];
+            partnerPayments = projectConfig.partnerPayments || [];
+            partnerSettlements = projectConfig.partnerSettlements || [];
+            revenues = projectConfig.revenues || [];
+            lossesItems = projectConfig.lossesItems || [];
+            generalStatementItems = projectConfig.generalStatement || [];
+            auditLogItems = projectConfig.auditLog || [];
+            localStorage.setItem('current_accounting_project_id_v4', currentProjectId);
+            renderSystem();
+        }
+    }
+
+    function openNewAccountModal() {
+        document.getElementById('newAccountName').value = '';
+        document.getElementById('newAccountDesc').value = '';
+        document.getElementById('newAccountModal').style.display = 'flex';
+    }
+    function closeNewAccountModal() { document.getElementById('newAccountModal').style.display = 'none'; }
+
+    function createNewAccount() {
+        const name = document.getElementById('newAccountName').value.trim();
+        const desc = document.getElementById('newAccountDesc').value.trim();
+        if (!name) { alert('الرجاء إدخال اسم المشروع.'); return; }
+
+        let newId = 'proj_' + Date.now();
+        allProjects[newId] = {
+            name: name,
+            desc: desc || "كشف حساب جديد للمصاريف والتكاليف",
+            partners: [ { name: "الشريك الأول", shareRate: 0.50 }, { name: "الشريك الثاني", shareRate: 0.50 } ],
+            expenses: [], partnerPayments: [], revenues: [], lossesItems: [], generalStatement: [], auditLog: []
+        };
+        currentProjectId = newId;
+        projectConfig = allProjects[currentProjectId];
+        expenses = projectConfig.expenses;
+        partnerPayments = projectConfig.partnerPayments;
+        revenues = projectConfig.revenues;
+        lossesItems = projectConfig.lossesItems;
+        generalStatementItems = projectConfig.generalStatement;
+        auditLogItems = projectConfig.auditLog;
+        recordAudit('إنشاء مشروع جديد', `تم إنشاء المشروع: ${name}`);
+        saveData(); closeNewAccountModal(); renderSystem();
+        alert(`تم إنشاء المشروع "${name}" والانتقال إليه بنجاح!`);
+    }
+
+    function deleteCurrentAccount() {
+        const keys = Object.keys(allProjects);
+        if (keys.length <= 1) {
+            alert('لا يمكنك حذف كشف الحساب الأخير الوحيد في النظام!');
+            return;
+        }
+        if (confirm(`هل أنت متأكد تماماً من رغبتك في حذف كشف الحساب الحالي (${projectConfig.name}) نهائياً؟`)) {
+            const deletedName = projectConfig.name;
+            delete allProjects[currentProjectId];
+            currentProjectId = Object.keys(allProjects)[0];
+            projectConfig = allProjects[currentProjectId];
+            expenses = projectConfig.expenses || [];
+            partnerPayments = projectConfig.partnerPayments || [];
+            partnerSettlements = projectConfig.partnerSettlements || [];
+            revenues = projectConfig.revenues || [];
+            lossesItems = projectConfig.lossesItems || [];
+            generalStatementItems = projectConfig.generalStatement || [];
+            auditLogItems = projectConfig.auditLog || [];
+            recordAudit('حذف كشف حساب', `تم حذف الكشف: ${deletedName}`);
+            saveData();
+            renderSystem();
+            alert('تم حذف كشف الحساب بنجاح.');
+        }
+    }
+
+    function openNotificationsModal() {
+        const targetSelect = document.getElementById('notificationTargetSelect');
+        targetSelect.innerHTML = `<option value="all">جميع الشركاء (تقرير عام شامل)</option>`;
+        projectConfig.partners.forEach(p => {
+            targetSelect.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+        });
+        document.getElementById('notificationCustomMsg').value = '';
+        document.getElementById('notificationsModal').style.display = 'flex';
+    }
+    function closeNotificationsModal() { document.getElementById('notificationsModal').style.display = 'none'; }
+
+    function sendWhatsAppNotification() {
+        const target = document.getElementById('notificationTargetSelect').value;
+        const customNote = document.getElementById('notificationCustomMsg').value.trim();
+        
+        if (target === 'all') {
+            let msg = `🔔 *تنبيه وإشعار مالي عام*\n`;
+            msg += `📁 *المشروع:* ${projectConfig.name}\n`;
+            if(customNote) msg += `📝 *ملاحظة:* ${customNote}\n`;
+            msg += `═══════════════════\n`;
+            msg += `📊 إجمالي المصاريف: *${globalTotalExpenses.toLocaleString()} ريـال*\n`;
+            msg += `📈 إجمالي الإيرادات: *${globalTotalRevenues.toLocaleString()} ريـال*\n`;
+            msg += `💰 صافي تكلفة المشروع: *${globalNetProjectCost.toLocaleString()} ريـال*\n`;
+            msg += `═══════════════════\n`;
+            msg += `يرجى مراجعة الحسابات والتسوية النهائية.\n`;
+            window.open(`https://api.whatsapp.com/send?text=${encodeURI(msg)}`, '_blank');
+        } else {
+            sendPartnerSummary(target);
+        }
+        closeNotificationsModal();
+    }
+
+    function openImportModal() { document.getElementById('importModal').style.display = 'flex'; }
+    function closeImportModal() { document.getElementById('importModal').style.display = 'none'; }
+
+    function downloadTemplate() {
+        let wb = XLSX.utils.book_new();
+        let ws_data = [
+            ["التاريخ", "التفاصيل", "المبلغ", "الجهة أو الشريك"],
+            ["2026-09-01", "شراء ديزل", 15000, "صندوق البئر (مشترك)"],
+            ["2026-09-02", "أجور صيانة", 10000, "صندوق البئر (مشترك)"]
+        ];
+        let ws = XLSX.utils.aoa_to_sheet(ws_data);
+        XLSX.utils.book_append_sheet(wb, ws, "البيانات");
+        XLSX.writeFile(wb, "نموذج_استيراد_البيانات.xlsx");
+    }
+
+    function processExcelImport() {
+        const fileInput = document.getElementById('excelFileinput');
+        const importType = document.getElementById('importTypeSelect').value;
+        if (fileInput.files.length === 0) { alert('الرجاء اختيار ملف للإستيراد.'); return; }
+
+        const file = fileInput.files[0];
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+                const json = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+                let addedCount = 0;
+                let defaultBoxName = projectConfig.name.includes('بئر') ? 'صندوق البئر (مشترك)' : 'صندوق المشروع (مشترك)';
+
+                for (let i = 1; i < json.length; i++) {
+                    let row = json[i];
+                    if (row && row.length >= 3) {
+                        let dateVal = row[0] ? String(row[0]).trim() : new Date().toISOString().split('T')[0];
+                        let descVal = row[1] ? String(row[1]).trim() : 'بند مستورد';
+                        let amountVal = parseFloat(row[2]) || 0;
+                        let partyVal = row[3] ? String(row[3]).trim() : defaultBoxName;
+
+                        if (amountVal > 0) {
+                            if (importType === 'expenses') {
+                                expenses.push({ date: dateVal, desc: descVal, amount: amountVal, payer: partyVal });
+                            } else if (importType === 'revenues') {
+                                revenues.push({ date: dateVal, desc: descVal, amount: amountVal, receiver: partyVal });
+                            } else if (importType === 'payments') {
+                                partnerPayments.push({ date: dateVal, desc: descVal, amount: amountVal, partner: partyVal });
+                            }
+                            addedCount++;
+                        }
+                    }
+                }
+
+                recordAudit('استيراد بيانات', `تم استيراد ${addedCount} بند من ${file.name}`);
+                saveData();
+                renderSystem();
+                closeImportModal();
+                alert(`تم استيراد وإضافة ${addedCount} عملية بنجاح!`);
+            } catch (err) {
+                alert('حدث خطأ أثناء قراءة الملف. تأكد من صحة التنسيق.');
+                console.error(err);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function exportToExcel() {
+        let masterData = [];
+
+        masterData.push([projectConfig.name]);
+        masterData.push([projectConfig.desc]);
+        masterData.push([]);
+
+        masterData.push(["--- 1. سجل المصاريف والتكاليف ---"]);
+        masterData.push(["التاريخ", "التفاصيل", "المبلغ", "الجهة الدافعة"]);
+        expenses.forEach(e => masterData.push([e.date, e.desc, e.amount, e.payer]));
+        let totalExp = expenses.reduce((sum, item) => sum + item.amount, 0);
+        masterData.push(["إجمالي المصاريف", "", totalExp, ""]);
+        masterData.push([]);
+
+        masterData.push(["--- 2. سجل الإيرادات ومبيعات الأصول ---"]);
+        masterData.push(["التاريخ", "البيان", "المبلغ المقبوض", "مستلم الكاش"]);
+        revenues.forEach(r => masterData.push([r.date, r.desc, r.amount, r.receiver]));
+        let totalRev = revenues.reduce((sum, item) => sum + item.amount, 0);
+        masterData.push(["إجمالي الإيرادات", "", totalRev, ""]);
+        masterData.push([]);
+
+        masterData.push(["--- 3. سجل الدفعات النقدية والتسديدات الخاصة بالشركاء ---"]);
+        masterData.push(["التاريخ", "البيان", "المبلغ المسدد", "الشريك المسدد"]);
+        partnerPayments.forEach(p => masterData.push([p.date, p.desc, p.amount, p.partner]));
+        let totalPay = partnerPayments.reduce((sum, item) => sum + item.amount, 0);
+        masterData.push(["إجمالي الدفعات النقدية", "", totalPay, ""]);
+        masterData.push([]);
+        masterData.push(["--- 3 مكرر. سجل التسويات المباشرة بين الشركاء ---"]);
+        masterData.push(["التاريخ", "البيان", "المبلغ", "الشريك الدافع", "الشريك المستلم"]);
+        partnerSettlements.forEach(t => masterData.push([t.date, t.desc, t.amount, t.fromPartner, t.toPartner]));
+        masterData.push([]);
+
+        masterData.push(["--- 4. جدول تسوية الحسابات النهائية وملخصات الشركاء ---"]);
+        masterData.push(["اسم الشريك", "نسبة الشراكة", "الحصة من المصاريف", "الحصة من الإيرادات", "ما دفعه للمشروع", "مسحوبات/كاش مستلم", "النتيجة النهائية للحساب", "الحالة / البيان"]);
+
+        projectConfig.partners.forEach(p => {
+            let requiredExp = globalTotalExpenses * p.shareRate;
+            let requiredRev = globalTotalRevenues * p.shareRate;
+            let paidFromExp = (partnerPaidGlobal[p.name] || 0);
+            let directPaid = (partnerDirectPaymentsGlobal[p.name] || 0);
+            let totalPaid = paidFromExp + directPaid;
+            let receivedCash = (partnerReceivedRevGlobal[p.name] || 0);
+            let paidDirectlyToOthers = partnerSettlements.filter(s => s.fromPartner === p.name)
+                .reduce((sum, s) => sum + Number(s.amount || 0), 0);
+            let receivedDirectlyFromPartners = partnerSettlements.filter(s => s.toPartner === p.name)
+                .reduce((sum, s) => sum + Number(s.amount || 0), 0);
+            let net = requiredExp - requiredRev - totalPaid + receivedCash
+                - paidDirectlyToOthers + receivedDirectlyFromPartners;
+
+            let statusText = "";
+            if (net > 0) {
+                statusText = `المطلوب دفعه عليه: ${net.toFixed(2)} ريـال`;
+            } else if (net < 0) {
+                statusText = `له في ذمة المشروع: ${Math.abs(net).toFixed(2)} ريـال`;
+            } else {
+                statusText = `حسابه خالص تماماً`;
+            }
+
+            masterData.push([
+                p.name,
+                (p.shareRate * 100) + "%",
+                requiredExp,
+                requiredRev,
+                totalPaid,
+                receivedCash,
+                net,
+                statusText
+            ]);
+        });
+
+        masterData.push([
+            "الإجمالي العام",
+            "100%",
+            globalTotalExpenses,
+            globalTotalRevenues,
+            Object.values(partnerPaidGlobal).reduce((a,b)=>a+b, 0) + Object.values(partnerDirectPaymentsGlobal).reduce((a,b)=>a+b, 0),
+            Object.values(partnerReceivedRevGlobal).reduce((a,b)=>a+b, 0),
+            globalNetProjectCost,
+            "صافي تكلفة المشروع"
+        ]);
+
+        let ws = XLSX.utils.aoa_to_sheet(masterData);
+        let wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "التقرير المالي الشامل");
+
+        XLSX.writeFile(wb, `${projectConfig.name}_التقرير_الشامل.xlsx`);
+    }
+
+
+    function savePartnerSettlement() {
+        const date = document.getElementById('settlementDateInput').value;
+        const desc = document.getElementById('settlementDescInput').value.trim();
+        const amount = parseFloat(document.getElementById('settlementAmountInput').value);
+        const fromPartner = document.getElementById('settlementFromSelect').value;
+        const toPartner = document.getElementById('settlementToSelect').value;
+
+        if (!date || !desc || !Number.isFinite(amount) || amount <= 0) {
+            alert('الرجاء إدخال تاريخ وبيان ومبلغ صحيح للتسوية.');
+            return;
+        }
+        if (!fromPartner || !toPartner || fromPartner === toPartner) {
+            alert('يجب اختيار شريكين مختلفين: دافع ومستلم.');
+            return;
+        }
+
+        partnerSettlements.push({ date, desc, amount, fromPartner, toPartner });
+        recordAudit('تسجيل تسوية بين الشركاء',
+            `${fromPartner} دفع إلى ${toPartner}: ${amount.toLocaleString()} ريال — ${desc}`);
+        document.getElementById('settlementDescInput').value = '';
+        document.getElementById('settlementAmountInput').value = '';
+        document.getElementById('settlementDateInput').valueAsDate = new Date();
+        renderSystem();
+    }
+
+    function deletePartnerSettlement(index) {
+        if (!confirm('هل أنت متأكد من حذف قيد التسوية؟ سيُعاد احتساب أرصدة الشريكين.')) return;
+        const item = partnerSettlements[index];
+        partnerSettlements.splice(index, 1);
+        recordAudit('حذف تسوية بين الشركاء',
+            item ? `${item.fromPartner} ← ${item.toPartner}: ${item.amount.toLocaleString()} ريال` : `قيد #${index}`);
+        renderSystem();
+    }
+
+    function renderPartnerSettlementsTable() {
+        const tbody = document.getElementById('partnerSettlementsTableBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        partnerSettlements.forEach((item, index) => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td style="white-space:nowrap;">${item.date || ''}</td>
+                <td>${item.desc || ''}</td>
+                <td><strong>${Number(item.amount || 0).toLocaleString()} ريال</strong></td>
+                <td>${item.fromPartner || ''}</td>
+                <td>${item.toPartner || ''}</td>
+                <td class="no-export"><button type="button" class="btn-action delete-btn" onclick="deletePartnerSettlement(${index})">حذف</button></td>`;
+            tbody.appendChild(row);
+        });
+        if (!partnerSettlements.length) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#777;">لا توجد تسويات مباشرة مسجلة</td></tr>';
+        }
+    }
+
+    function renderSystem() {
+        updateProjectSelector();
+        document.getElementById('displayProjectName').innerText = projectConfig.name;
+        document.getElementById('displayProjectDesc').innerText = projectConfig.desc;
+        updateDropdowns();
+
+        const tbody = document.getElementById('expenseTableBody');
+        tbody.innerHTML = '';
+        let totalExpense = 0;
+        let partnerPaidFromExpenses = {};
+        projectConfig.partners.forEach(p => partnerPaidFromExpenses[p.name] = 0);
+
+        expenses.forEach((item, index) => {
+            totalExpense += item.amount;
+            if (partnerPaidFromExpenses.hasOwnProperty(item.payer)) {
+                partnerPaidFromExpenses[item.payer] += item.amount;
+            }
+            const row = document.createElement('tr');
+            let payerBadgeClass = item.payer.includes('مشترك') ? 'badge' : 'badge badge-partner';
+            row.innerHTML = `
+                <td style="white-space: nowrap;">${item.date}</td>
+                <td>${item.desc}</td>
+                <td style="white-space: nowrap;"><strong>${item.amount.toLocaleString()} ريـال</strong></td>
+                <td><span class="${payerBadgeClass}">${item.payer}</span></td>
+                <td class="no-export">
+                    <div class="action-buttons-cell">
+                        <button type="button" class="btn-action edit-btn" onclick="editExpense(${index})">تعديل</button>
+                        <button type="button" class="btn-action delete-btn" onclick="deleteExpense(${index})">حذف</button>
+                    </div>
+                </td>`;
+            tbody.appendChild(row);
+        });
+
+        const revTbody = document.getElementById('revenueTableBody');
+        revTbody.innerHTML = '';
+        let totalRevenue = 0;
+        let partnerReceivedRev = {};
+        projectConfig.partners.forEach(p => partnerReceivedRev[p.name] = 0);
+
+        revenues.forEach((item, index) => {
+            totalRevenue += item.amount;
+            if (partnerReceivedRev.hasOwnProperty(item.receiver)) {
+                partnerReceivedRev[item.receiver] += item.amount;
+            }
+            const row = document.createElement('tr');
+            let receiverBadgeClass = item.receiver.includes('مشترك') ? 'badge badge-revenue' : 'badge badge-partner';
+            row.innerHTML = `
+                <td style="white-space: nowrap;">${item.date}</td>
+                <td>${item.desc}</td>
+                <td style="white-space: nowrap;"><strong style="color: #198754;">+${item.amount.toLocaleString()} ريـال</strong></td>
+                <td><span class="${receiverBadgeClass}">${item.receiver}</span></td>
+                <td class="no-export">
+                    <div class="action-buttons-cell">
+                        <button type="button" class="btn-action edit-btn" onclick="editRevenue(${index})">تعديل</button>
+                        <button type="button" class="btn-action delete-btn" onclick="deleteRevenue(${index})">حذف</button>
+                    </div>
+                </td>`;
+            revTbody.appendChild(row);
+        });
+
+        const payTbody = document.getElementById('paymentTableBody');
+        payTbody.innerHTML = '';
+        let partnerDirectPayments = {};
+        projectConfig.partners.forEach(p => partnerDirectPayments[p.name] = 0);
+
+        partnerPayments.forEach((pItem, pIndex) => {
+            if (partnerDirectPayments.hasOwnProperty(pItem.partner)) {
+                partnerDirectPayments[pItem.partner] += pItem.amount;
+            }
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td style="white-space: nowrap;">${pItem.date}</td>
+                <td>${pItem.desc}</td>
+                <td style="white-space: nowrap;"><strong style="color: #0dcaf0;">${pItem.amount.toLocaleString()} ريـال</strong></td>
+                <td><span class="badge badge-payment">${pItem.partner}</span></td>
+                <td class="no-export">
+                    <div class="action-buttons-cell">
+                        <button type="button" class="btn-action edit-btn" onclick="editPartnerPayment(${pIndex})">تعديل</button>
+                        <button type="button" class="btn-action delete-btn" onclick="deletePartnerPayment(${pIndex})">حذف</button>
+                    </div>
+                </td>`;
+            payTbody.appendChild(row);
+        });
+
+        globalTotalExpenses = totalExpense;
+        globalTotalRevenues = totalRevenue;
+        globalNetProjectCost = totalExpense - totalRevenue;
+
+        const summaryGrid = document.getElementById('summaryCardsGrid');
+        summaryGrid.innerHTML = `
+            <div class="card" style="border-right-color: #dc3545;">
+                <h3>إجمالي المصاريف</h3>
+                <div class="value" style="color: #dc3545;">${totalExpense.toLocaleString()} ريـال</div>
+            </div>
+            <div class="card" style="border-right-color: #198754; background: #e8f5e9;">
+                <h3>إجمالي الإيرادات / المبيعات</h3>
+                <div class="value" style="color: #198754;">${totalRevenue.toLocaleString()} ريـال</div>
+            </div>
+            <div class="card" style="border-right-color: #0b5ed7; background: #e7f1ff;">
+                <h3>صافي التكلفة (للتوزيع)</h3>
+                <div class="value">${globalNetProjectCost.toLocaleString()} ريـال</div>
+            </div>
+        `;
+
+        partnerExpSharesGlobal = {};
+        partnerRevSharesGlobal = {};
+        partnerPaidGlobal = partnerPaidFromExpenses;
+        partnerDirectPaymentsGlobal = partnerDirectPayments;
+        partnerReceivedRevGlobal = partnerReceivedRev;
+
+        const settlementContainer = document.getElementById('settlementCards');
+        settlementContainer.innerHTML = '';
+
+        projectConfig.partners.forEach(p => {
+            let requiredExpShare = totalExpense * p.shareRate;
+            let requiredRevShare = totalRevenue * p.shareRate;
+            
+            partnerExpSharesGlobal[p.name] = requiredExpShare;
+            partnerRevSharesGlobal[p.name] = requiredRevShare;
+            
+            let paidFromExp = partnerPaidFromExpenses[p.name] || 0;
+            let directPaid = partnerDirectPayments[p.name] || 0;
+            let receivedCash = partnerReceivedRev[p.name] || 0;
+            
+            let totalPaidByPartner = paidFromExp + directPaid;
+            let baseNet = requiredExpShare - requiredRevShare - totalPaidByPartner + receivedCash;
+            // الدافع تقل مديونيته للمشروع، والمستلم يقل مستحقه في ذمة المشروع.
+            let paidDirectlyToOthers = partnerSettlements
+                .filter(s => s.fromPartner === p.name)
+                .reduce((sum, s) => sum + Number(s.amount || 0), 0);
+            let receivedDirectlyFromPartners = partnerSettlements
+                .filter(s => s.toPartner === p.name)
+                .reduce((sum, s) => sum + Number(s.amount || 0), 0);
+            let net = baseNet - paidDirectlyToOthers + receivedDirectlyFromPartners;
+
+            let statusText = "";
+            let statusColor = "";
+            if (net > 0) {
+                statusText = `المطلوب دفعه عليه: ${net.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال`;
+                statusColor = "#dc3545";
+            } else if (net < 0) {
+                statusText = `له في ذمة المشروع: ${Math.abs(net).toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال`;
+                statusColor = "#198754";
+            } else {
+                statusText = `حسابه خالص تماماً`;
+                statusColor = "#6c757d";
+            }
+
+            const card = document.createElement('div');
+            card.className = 'settlement-card';
+            card.style.borderRightColor = statusColor;
+            
+            let receivedHtml = receivedCash > 0 ? `<div style="font-size: 12px; color: #dc3545; margin-bottom: 2px;">مسحوبات/كاش قبضه الشريك: <strong>${receivedCash.toLocaleString()} ريـال</strong></div>` : '';
+
+            card.innerHTML = `
+                <h3 style="color: #0b5ed7; margin-bottom: 5px; font-size: 14px;">👤 ${p.name} (${p.shareRate * 100}%)</h3>
+                <div style="font-size: 12px; color: #555; margin-bottom: 2px;">حصته من التكاليف والمصاريف: <strong>${requiredExpShare.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال</strong></div>
+                <div style="font-size: 12px; color: #198754; margin-bottom: 2px;">حصته المستحقة من الإيرادات: <strong>${requiredRevShare.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال</strong></div>
+                <div style="font-size: 12px; color: #555; margin-bottom: 2px;">إجمالي ما دفعه لخدمة المشروع: <strong style="color: #0b5ed7;">${totalPaidByPartner.toLocaleString()} ريـال</strong></div>
+                ${receivedHtml}
+                ${paidDirectlyToOthers > 0 ? `<div style="font-size:12px;color:#6841a5;">تسويات دفعها لشركاء: <strong>${paidDirectlyToOthers.toLocaleString()} ريال</strong></div>` : ''}
+                ${receivedDirectlyFromPartners > 0 ? `<div style="font-size:12px;color:#6841a5;">تسويات استلمها من شركاء: <strong>${receivedDirectlyFromPartners.toLocaleString()} ريال</strong></div>` : ''}
+                <div class="value" style="color: ${statusColor}; font-size: 13px; margin-bottom: 8px; margin-top: 5px;">${statusText}</div>
+                <button type="button" class="btn-share-whatsapp no-export" onclick="sendPartnerSummary('${p.name}')">📤 إرسال الملخص عبر واتساب</button>
+            `;
+            settlementContainer.appendChild(card);
+        });
+
+        renderLossesTable();
+        renderPartnerSettlementsTable();
+        renderGeneralTable();
+        renderAuditTable();
+        saveData();
+    }
+
+    function updateDropdowns() {
+        let defaultBoxName = projectConfig.name.includes('بئر') ? 'صندوق البئر (مشترك)' : 'صندوق المشروع (مشترك)';
+        const payerSelect = document.getElementById('payerSelect');
+        const payPartnerSelect = document.getElementById('payPartnerSelect');
+        const revReceiverSelect = document.getElementById('revReceiverSelect');
+        
+        payerSelect.innerHTML = `<option value="${defaultBoxName}">${defaultBoxName}</option>`;
+        revReceiverSelect.innerHTML = `<option value="${defaultBoxName}">${defaultBoxName}</option>`;
+        payPartnerSelect.innerHTML = '';
+        const settlementFrom = document.getElementById("settlementFromSelect");
+        const settlementTo = document.getElementById("settlementToSelect");
+        if (settlementFrom && settlementTo) { settlementFrom.innerHTML = ""; settlementTo.innerHTML = ""; }
+
+        projectConfig.partners.forEach(p => {
+            payerSelect.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+            revReceiverSelect.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+            payPartnerSelect.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+            if (settlementFrom && settlementTo) {
+                settlementFrom.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+                settlementTo.innerHTML += `<option value="${p.name}">${p.name}</option>`;
+            }
+        });
+    }
+
+    function saveExpense() {
+        const editIndex = parseInt(document.getElementById('editIndex').value);
+        const date = document.getElementById('dateInput').value;
+        const desc = document.getElementById('descInput').value;
+        const amount = parseFloat(document.getElementById('amountInput').value);
+        const payer = document.getElementById('payerSelect').value;
+
+        if (!date || !desc || isNaN(amount) || amount <= 0) { alert('الرجاء إدخال بيانات صحيحة'); return; }
+
+        if (editIndex === -1) {
+            expenses.push({ date, desc, amount, payer });
+            recordAudit('إضافة مصروف', `${desc} (${amount.toLocaleString()} ريـال) — ${payer}`);
+        } else {
+            expenses[editIndex] = { date, desc, amount, payer };
+            recordAudit('تعديل مصروف', `${desc} (${amount.toLocaleString()} ريـال) — ${payer}`);
+            document.getElementById('editIndex').value = -1;
+            document.getElementById('formTitle').innerText = '➕ إضافة مصروف أو تكلفة جديدة';
+            document.getElementById('saveBtn').innerText = 'إضافة القيد';
+        }
+        document.getElementById('descInput').value = '';
+        document.getElementById('amountInput').value = '';
+        document.getElementById('dateInput').valueAsDate = new Date();
+        renderSystem();
+    }
+
+    function editExpense(index) {
+        const item = expenses[index];
+        document.getElementById('dateInput').value = item.date;
+        document.getElementById('descInput').value = item.desc;
+        document.getElementById('amountInput').value = item.amount;
+        document.getElementById('payerSelect').value = item.payer;
+        document.getElementById('editIndex').value = index;
+        document.getElementById('formTitle').innerText = '✏️ تعديل بند المصروفات';
+        document.getElementById('saveBtn').innerText = 'حفظ التعديل';
+        window.scrollTo({ top: document.getElementById('formContainer').offsetTop, behavior: 'smooth' });
+    }
+
+    function deleteExpense(index) {
+        if(confirm('هل أنت متأكد من حذف هذا المصروف؟')) {
+            const item = expenses[index];
+            expenses.splice(index, 1);
+            recordAudit('حذف مصروف', item ? `${item.desc} (${item.amount.toLocaleString()} ريـال)` : `بند #${index}`);
+            renderSystem();
+        }
+    }
+
+    function saveRevenue() {
+        const editIndex = parseInt(document.getElementById('editRevenueIndex').value);
+        const date = document.getElementById('revDateInput').value;
+        const desc = document.getElementById('revDescInput').value;
+        const amount = parseFloat(document.getElementById('revAmountInput').value);
+        const receiver = document.getElementById('revReceiverSelect').value;
+
+        if (!date || !desc || isNaN(amount) || amount <= 0) { alert('الرجاء إدخال بيانات الإيراد بشكل صحيح'); return; }
+
+        if (editIndex === -1) {
+            revenues.push({ date, desc, amount, receiver });
+            recordAudit('إضافة إيراد', `${desc} (+${amount.toLocaleString()} ريـال) — ${receiver}`);
+        } else {
+            revenues[editIndex] = { date, desc, amount, receiver };
+            recordAudit('تعديل إيراد', `${desc} (+${amount.toLocaleString()} ريـال) — ${receiver}`);
+            document.getElementById('editRevenueIndex').value = -1;
+            document.getElementById('revenueFormTitle').innerText = '💰 تسجيل إيراد أو مبيعات أصول';
+            document.getElementById('saveRevenueBtn').innerText = 'تسجيل الإيراد';
+        }
+        document.getElementById('revDescInput').value = '';
+        document.getElementById('revAmountInput').value = '';
+        document.getElementById('revDateInput').valueAsDate = new Date();
+        renderSystem();
+    }
+
+    function editRevenue(index) {
+        const item = revenues[index];
+        document.getElementById('revDateInput').value = item.date;
+        document.getElementById('revDescInput').value = item.desc;
+        document.getElementById('revAmountInput').value = item.amount;
+        document.getElementById('revReceiverSelect').value = item.receiver;
+        document.getElementById('editRevenueIndex').value = index;
+        document.getElementById('revenueFormTitle').innerText = '✏️ تعديل سجل الإيراد / المبيعات';
+        document.getElementById('saveRevenueBtn').innerText = 'حفظ التعديل';
+        window.scrollTo({ top: document.getElementById('revenueFormContainer').offsetTop, behavior: 'smooth' });
+    }
+
+    function deleteRevenue(index) {
+        if(confirm('هل أنت متأكد من حذف هذا الإيراد؟')) {
+            const item = revenues[index];
+            revenues.splice(index, 1);
+            recordAudit('حذف إيراد', item ? `${item.desc} (${item.amount.toLocaleString()} ريـال)` : `بند #${index}`);
+            renderSystem();
+        }
+    }
+
+    function savePartnerPayment() {
+        const editIndex = parseInt(document.getElementById('editPaymentIndex').value);
+        const date = document.getElementById('payDateInput').value;
+        const desc = document.getElementById('payDescInput').value;
+        const amount = parseFloat(document.getElementById('payAmountInput').value);
+        const partner = document.getElementById('payPartnerSelect').value;
+
+        if (!date || !desc || isNaN(amount) || amount <= 0) { alert('الرجاء إدخال بيانات الدفعة بدقة'); return; }
+
+        if (editIndex === -1) {
+            partnerPayments.push({ date, desc, amount, partner });
+            recordAudit('تسجيل دفعة نقدية', `${desc} (${amount.toLocaleString()} ريـال) — ${partner}`);
+        } else {
+            partnerPayments[editIndex] = { date, desc, amount, partner };
+            recordAudit('تعديل دفعة نقدية', `${desc} (${amount.toLocaleString()} ريـال) — ${partner}`);
+            document.getElementById('editPaymentIndex').value = -1;
+            document.getElementById('paymentFormTitle').innerText = '💵 تسجيل دفعة نقدية / تسديد من شريك';
+            document.getElementById('savePaymentBtn').innerText = 'تسجيل الدفعة';
+        }
+        document.getElementById('payDescInput').value = '';
+        document.getElementById('payAmountInput').value = '';
+        document.getElementById('payDateInput').valueAsDate = new Date();
+    document.getElementById('settlementDateInput').valueAsDate = new Date();
+        renderSystem();
+    }
+
+    function editPartnerPayment(index) {
+        const item = partnerPayments[index];
+        document.getElementById('payDateInput').value = item.date;
+        document.getElementById('payDescInput').value = item.desc;
+        document.getElementById('payAmountInput').value = item.amount;
+        document.getElementById('payPartnerSelect').value = item.partner;
+        document.getElementById('editPaymentIndex').value = index;
+        document.getElementById('paymentFormTitle').innerText = '✏️ تعديل الدفعة النقدية';
+        document.getElementById('savePaymentBtn').innerText = 'حفظ التعديل';
+        window.scrollTo({ top: document.getElementById('paymentFormContainer').offsetTop, behavior: 'smooth' });
+    }
+
+    function deletePartnerPayment(index) {
+        if(confirm('هل أنت متأكد من حذف هذه الدفعة؟')) {
+            const item = partnerPayments[index];
+            partnerPayments.splice(index, 1);
+            recordAudit('حذف دفعة نقدية', item ? `${item.desc} (${item.amount.toLocaleString()} ريـال)` : `بند #${index}`);
+            renderSystem();
+        }
+    }
+
+    function openSetupModal() {
+        document.getElementById('setupProjectName').value = projectConfig.name;
+        document.getElementById('setupProjectDesc').value = projectConfig.desc;
+        const container = document.getElementById('partnersInputsContainer');
+        container.innerHTML = '';
+        projectConfig.partners.forEach(p => {
+            appendPartnerInputRow(p.name, p.shareRate * 100);
+        });
+        calculateTotalRatePreview();
+        document.getElementById('setupModal').style.display = 'flex';
+    }
+
+    function closeSetupModal() { document.getElementById('setupModal').style.display = 'none'; }
+
+    function appendPartnerInputRow(name = '', rate = '') {
+        const container = document.getElementById('partnersInputsContainer');
+        const div = document.createElement('div');
+        div.className = 'partner-input-row';
+        div.innerHTML = `
+            <input type="text" class="setup-partner-name" placeholder="اسم الشريك" value="${name}">
+            <input type="number" class="setup-partner-rate" placeholder="النسبة %" value="${rate}" oninput="calculateTotalRatePreview()">
+            <button type="button" onclick="this.parentElement.remove(); calculateTotalRatePreview();" style="background:#dc3545; width:auto; padding:8px 12px;">✕</button>
+        `;
+        container.appendChild(div);
+    }
+
+    function addPartnerInputRow() { appendPartnerInputRow('', ''); }
+
+    function calculateTotalRatePreview() {
+        const rates = document.querySelectorAll('.setup-partner-rate');
+        let total = 0;
+        rates.forEach(r => total += parseFloat(r.value) || 0);
+        const indicator = document.getElementById('totalRateIndicator');
+        indicator.innerText = `المجموع: ${total}%`;
+        indicator.style.color = Math.abs(total - 100) < 0.1 ? '#198754' : '#dc3545';
+    }
+
+    function saveProjectSettings() {
+        const name = document.getElementById('setupProjectName').value.trim();
+        const desc = document.getElementById('setupProjectDesc').value.trim();
+        const names = document.querySelectorAll('.setup-partner-name');
+        const rates = document.querySelectorAll('.setup-partner-rate');
+        
+        let newPartners = [];
+        let totalRate = 0;
+        for (let i = 0; i < names.length; i++) {
+            let pName = names[i].value.trim();
+            let pRate = parseFloat(rates[i].value) || 0;
+            if (pName) {
+                newPartners.push({ name: pName, shareRate: pRate / 100 });
+                totalRate += pRate;
+            }
+        }
+
+        if (!name) { alert('الرجاء أدخل اسم المشروع'); return; }
+        if (newPartners.length === 0) { alert('الرجاء إضافة شريك واحد على الأقل'); return; }
+        if (Math.abs(totalRate - 100) > 0.1) { alert(`مجموع النسب يجب أن يساوي 100% (المجموع الحالي: ${totalRate}%)`); return; }
+
+        projectConfig.name = name;
+        projectConfig.desc = desc;
+        projectConfig.partners = newPartners;
+        recordAudit('تحديث إعدادات الشركاء', `المشروع: ${name} (${newPartners.length} شركاء)`);
+        saveData();
+        closeSetupModal();
+        renderSystem();
+    }
+
+    function openGeneralModal() { document.getElementById('generalModal').style.display = 'flex'; }
+    function closeGeneralModal() { document.getElementById('generalModal').style.display = 'none'; }
+
+    function renderGeneralTable() {
+        const tbody = document.getElementById('generalTableBody');
+        tbody.innerHTML = '';
+        let total = 0;
+        generalStatementItems.forEach((item, index) => {
+            total += item.amount;
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${item.date}</td>
+                <td>${item.desc}</td>
+                <td><strong>${item.amount.toLocaleString()} ريـال</strong></td>
+                <td>
+                    <div class="action-buttons-cell">
+                        <button type="button" class="btn-action edit-btn" onclick="editGeneralItem(${index})">تعديل</button>
+                        <button type="button" class="btn-action delete-btn" onclick="deleteGeneralItem(${index})">حذف</button>
+                    </div>
+                </td>`;
+            tbody.appendChild(row);
+        });
+        document.getElementById('genTotalValue').innerText = total.toLocaleString() + " ريـال";
+    }
+
+    function saveGeneralItem() {
+        const editIndex = parseInt(document.getElementById('genEditIndex').value);
+        const date = document.getElementById('genDateInput').value;
+        const desc = document.getElementById('genDescInput').value;
+        const amount = parseFloat(document.getElementById('genAmountInput').value);
+
+        if (!date || !desc || isNaN(amount) || amount <= 0) { alert('أدخل بيانات بند الكشف العام بدقة'); return; }
+
+        if (editIndex === -1) {
+            generalStatementItems.push({ date, desc, amount });
+            recordAudit('إضافة بند كشف عام', `${desc} (${amount.toLocaleString()} ريـال)`);
+        } else {
+            generalStatementItems[editIndex] = { date, desc, amount };
+            recordAudit('تعديل بند كشف عام', `${desc} (${amount.toLocaleString()} ريـال)`);
+            document.getElementById('genEditIndex').value = -1;
+            document.getElementById('saveGenBtn').innerText = 'إضافة بند';
+        }
+        document.getElementById('genDescInput').value = '';
+        document.getElementById('genAmountInput').value = '';
+        document.getElementById('genDateInput').valueAsDate = new Date();
+        renderGeneralTable();
+        saveData();
+    }
+
+    function editGeneralItem(index) {
+        const item = generalStatementItems[index];
+        document.getElementById('genDateInput').value = item.date;
+        document.getElementById('genDescInput').value = item.desc;
+        document.getElementById('genAmountInput').value = item.amount;
+        document.getElementById('genEditIndex').value = index;
+        document.getElementById('saveGenBtn').innerText = 'حفظ التعديل';
+    }
+
+    function deleteGeneralItem(index) {
+        if(confirm('حذف هذا البند؟')) {
+            const item = generalStatementItems[index];
+            generalStatementItems.splice(index, 1);
+            recordAudit('حذف بند كشف عام', item ? `${item.desc} (${item.amount.toLocaleString()} ريـال)` : `بند #${index}`);
+            renderGeneralTable();
+            saveData();
+        }
+    }
+
+    function openLossesModal() { document.getElementById('lossesModal').style.display = 'flex'; }
+    function closeLossesModal() { document.getElementById('lossesModal').style.display = 'none'; }
+
+    function renderLossesTable() {
+        const tbody = document.getElementById('lossesTableBody');
+        tbody.innerHTML = '';
+        let total = 0;
+        lossesItems.forEach((item, index) => {
+            total += item.amount;
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${item.date}</td>
+                <td>${item.desc}</td>
+                <td><strong>${item.amount.toLocaleString()} ريـال</strong></td>
+                <td>
+                    <div class="action-buttons-cell">
+                        <button type="button" class="btn-action edit-btn" onclick="editLossItem(${index})">تعديل</button>
+                        <button type="button" class="btn-action delete-btn" onclick="deleteLossItem(${index})">حذف</button>
+                    </div>
+                </td>`;
+            tbody.appendChild(row);
+        });
+        document.getElementById('lossesTotalValue').innerText = total.toLocaleString() + " ريـال";
+    }
+
+    function saveLossItem() {
+        const editIndex = parseInt(document.getElementById('lossEditIndex').value);
+        const date = document.getElementById('lossDateInput').value;
+        const desc = document.getElementById('lossDescInput').value;
+        const amount = parseFloat(document.getElementById('lossAmountInput').value);
+
+        if (!date || !desc || isNaN(amount) || amount <= 0) { alert('أدخل البيانات بشكل صحيح'); return; }
+
+        if (editIndex === -1) {
+            lossesItems.push({ date, desc, amount });
+            recordAudit('إضافة بند خسائر', `${desc} (${amount.toLocaleString()} ريـال)`);
+        } else {
+            lossesItems[editIndex] = { date, desc, amount };
+            recordAudit('تعديل بند خسائر', `${desc} (${amount.toLocaleString()} ريـال)`);
+            document.getElementById('lossEditIndex').value = -1;
+            document.getElementById('saveLossBtn').innerText = 'إضافة';
+        }
+        document.getElementById('lossDescInput').value = '';
+        document.getElementById('lossAmountInput').value = '';
+        document.getElementById('lossDateInput').valueAsDate = new Date();
+        renderLossesTable();
+        saveData();
+    }
+
+    function editLossItem(index) {
+        const item = lossesItems[index];
+        document.getElementById('lossDateInput').value = item.date;
+        document.getElementById('lossDescInput').value = item.desc;
+        document.getElementById('lossAmountInput').value = item.amount;
+        document.getElementById('lossEditIndex').value = index;
+        document.getElementById('saveLossBtn').innerText = 'حفظ التعديل';
+    }
+
+    function deleteLossItem(index) {
+        if(confirm('حذف هذا البند؟')) {
+            const item = lossesItems[index];
+            lossesItems.splice(index, 1);
+            recordAudit('حذف بند خسائر', item ? `${item.desc} (${item.amount.toLocaleString()} ريـال)` : `بند #${index}`);
+            renderLossesTable();
+            saveData();
+        }
+    }
+
+    function openAuditModal() {
+        renderAuditTable();
+        document.getElementById('auditModal').style.display = 'flex';
+    }
+    function closeAuditModal() { document.getElementById('auditModal').style.display = 'none'; }
+
+    function renderAuditTable() {
+        const tbody = document.getElementById('auditTableBody');
+        if (!tbody) return;
+        const rows = projectConfig.auditLog || [];
+        if (!rows.length) {
+            tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:#6c757d;">لا توجد سجلات تدقيق بعد</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = rows.map(r => `
+            <tr>
+                <td style="white-space:nowrap;">${r.time || ''}</td>
+                <td>${r.user || ''}</td>
+                <td><span class="badge">${r.action || ''}</span></td>
+                <td>${r.details || ''}</td>
+            </tr>
+        `).join('');
+    }
+
+    function computePartnerAccountDetails(partnerName) {
+        const partnerObj = projectConfig.partners.find(p => p.name === partnerName);
+        const shareRate = partnerObj ? Number(partnerObj.shareRate || 0) : 0;
+        const requiredExp = globalTotalExpenses * shareRate;
+        const requiredRev = globalTotalRevenues * shareRate;
+
+        const directExpensesList = expenses.filter(e => e.payer === partnerName);
+        const paidExp = directExpensesList.reduce((s, e) => s + Number(e.amount || 0), 0);
+
+        const directPaymentsList = partnerPayments.filter(p => p.partner === partnerName);
+        const directPaid = directPaymentsList.reduce((s, p) => s + Number(p.amount || 0), 0);
+
+        const receivedRevsList = revenues.filter(r => r.receiver === partnerName);
+        const receivedCash = receivedRevsList.reduce((s, r) => s + Number(r.amount || 0), 0);
+
+        const settlementsOutList = partnerSettlements.filter(s => s.fromPartner === partnerName);
+        const paidDirectlyToOthers = settlementsOutList.reduce((s, item) => s + Number(item.amount || 0), 0);
+
+        const settlementsInList = partnerSettlements.filter(s => s.toPartner === partnerName);
+        const receivedDirectlyFromPartners = settlementsInList.reduce((s, item) => s + Number(item.amount || 0), 0);
+
+        const totalPaid = paidExp + directPaid;
+        const net = requiredExp - requiredRev - totalPaid + receivedCash - paidDirectlyToOthers + receivedDirectlyFromPartners;
+
+        return {
+            name: partnerName,
+            shareRate,
+            requiredExp,
+            requiredRev,
+            paidExp,
+            directPaid,
+            totalPaid,
+            receivedCash,
+            paidDirectlyToOthers,
+            receivedDirectlyFromPartners,
+            net,
+            directExpensesList,
+            directPaymentsList,
+            receivedRevsList,
+            settlementsOutList,
+            settlementsInList
+        };
+    }
+
+    function sendPartnerSummary(partnerName) {
+        const d = computePartnerAccountDetails(partnerName);
+
+        let msg = `📊 *ملخص حساب الشريك: ${partnerName}*\n`;
+        msg += `📁 *المشروع:* ${projectConfig.name}\n`;
+        msg += `═══════════════════\n`;
+        msg += `🔴 حصتك المقررة من المصاريف (${(d.shareRate * 100).toFixed(2).replace(/\.00$/, '')}%): *${d.requiredExp.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال*\n`;
+        msg += `🟢 حصتك المستحقة من الإيرادات: *${d.requiredRev.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال*\n`;
+        msg += `💵 إجمالي ما دفعته للمشروع: *${d.totalPaid.toLocaleString()} ريـال*\n`;
+        
+        if (d.receivedCash > 0) {
+            msg += `🔻 مبالغ كاش استلمتها (مسحوبات): *${d.receivedCash.toLocaleString()} ريـال*\n`;
+        }
+        if (d.paidDirectlyToOthers > 0) {
+            msg += `🔁 تسويات دفعتها لشركاء: *${d.paidDirectlyToOthers.toLocaleString()} ريـال*\n`;
+        }
+        if (d.receivedDirectlyFromPartners > 0) {
+            msg += `🔁 تسويات استلمتها من شركاء: *${d.receivedDirectlyFromPartners.toLocaleString()} ريـال*\n`;
+        }
+        
+        msg += `═══════════════════\n`;
+        if (d.net > 0) msg += `❗ *المطلوب دفعه عليك للمشروع:* *${d.net.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال*\n`;
+        else if (d.net < 0) msg += `✅ *لك في ذمة المشروع:* *${Math.abs(d.net).toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال*\n`;
+        else msg += `⚪ *حسابك خالص تماماً.*\n`;
+
+        window.open(`https://api.whatsapp.com/send?text=${encodeURI(msg)}`, '_blank');
+    }
+
+    function openPartnerStatementModal() {
+        const boxContainer = document.getElementById('partnerStatementCheckboxes');
+        boxContainer.innerHTML = '';
+        projectConfig.partners.forEach((p, idx) => {
+            const label = document.createElement('label');
+            label.style.cssText = 'display:flex;align-items:center;gap:8px;background:#fff;padding:8px 10px;border:1px solid #ced4da;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;';
+            label.innerHTML = `
+                <input type="checkbox" class="stmt-partner-checkbox" value="${p.name}" ${idx === 0 ? 'checked' : ''} style="width:auto;" onchange="renderPartnerStatementPreview()">
+                <span>${p.name} (${(p.shareRate * 100).toFixed(2).replace(/\.00$/, '')}%)</span>
+            `;
+            boxContainer.appendChild(label);
+        });
+        renderPartnerStatementPreview();
+        document.getElementById('partnerStatementModal').style.display = 'flex';
+    }
+
+    function closePartnerStatementModal() {
+        document.getElementById('partnerStatementModal').style.display = 'none';
+    }
+
+    function toggleAllStatementPartners(checked) {
+        document.querySelectorAll('.stmt-partner-checkbox').forEach(cb => cb.checked = checked);
+        renderPartnerStatementPreview();
+    }
+
+    function getSelectedStatementPartners() {
+        return Array.from(document.querySelectorAll('.stmt-partner-checkbox:checked')).map(cb => cb.value);
+    }
+
+    function renderPartnerStatementPreview() {
+        const selected = getSelectedStatementPartners();
+        const container = document.getElementById('partnerStatementPreviewBody');
+        if (!selected.length) {
+            container.innerHTML = '<div style="text-align:center;color:#dc3545;padding:20px;font-weight:bold;">الرجاء تحديد شريك واحد على الأقل لعرض الكشف.</div>';
+            return;
+        }
+
+        const titleLabel = selected.length === 1
+            ? `كشف حساب الشريك: ${selected[0]}`
+            : `كشف حساب مجمع للشركاء (${selected.length}): ${selected.join(' ، ')}`;
+
+        let combinedExpShare = 0;
+        let combinedRevShare = 0;
+        let combinedTotalPaid = 0;
+        let combinedReceivedCash = 0;
+        let combinedSettleOut = 0;
+        let combinedSettleIn = 0;
+        let combinedNet = 0;
+
+        let detailsHtml = '';
+
+        selected.forEach(name => {
+            const d = computePartnerAccountDetails(name);
+            combinedExpShare += d.requiredExp;
+            combinedRevShare += d.requiredRev;
+            combinedTotalPaid += d.totalPaid;
+            combinedReceivedCash += d.receivedCash;
+            combinedSettleOut += d.paidDirectlyToOthers;
+            combinedSettleIn += d.receivedDirectlyFromPartners;
+            combinedNet += d.net;
+
+            const statusStr = d.net > 0
+                ? `<span style="color:#dc3545;font-weight:bold;">عليه للمشروع: ${d.net.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال</span>`
+                : d.net < 0
+                    ? `<span style="color:#198754;font-weight:bold;">له في ذمة المشروع: ${Math.abs(d.net).toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال</span>`
+                    : `<span style="color:#6c757d;font-weight:bold;">خالص تماماً</span>`;
+
+            let movRows = '';
+            d.directExpensesList.forEach(item => {
+                movRows += `<tr><td>${item.date}</td><td>مصروف مدفوع من الشريك</td><td>${item.desc}</td><td style="color:#0b5ed7;font-weight:bold;">+${Number(item.amount).toLocaleString()} ريـال</td></tr>`;
+            });
+            d.directPaymentsList.forEach(item => {
+                movRows += `<tr><td>${item.date}</td><td>دفعة نقدية للصندوق</td><td>${item.desc}</td><td style="color:#0dcaf0;font-weight:bold;">+${Number(item.amount).toLocaleString()} ريـال</td></tr>`;
+            });
+            d.receivedRevsList.forEach(item => {
+                movRows += `<tr><td>${item.date}</td><td>إيراد / كاش مستلم</td><td>${item.desc}</td><td style="color:#dc3545;font-weight:bold;">-${Number(item.amount).toLocaleString()} ريـال</td></tr>`;
+            });
+            d.settlementsOutList.forEach(item => {
+                movRows += `<tr><td>${item.date}</td><td>تسوية مدفوعة إلى (${item.toPartner})</td><td>${item.desc}</td><td style="color:#6841a5;font-weight:bold;">+${Number(item.amount).toLocaleString()} ريـال</td></tr>`;
+            });
+            d.settlementsInList.forEach(item => {
+                movRows += `<tr><td>${item.date}</td><td>تسوية مستلمة من (${item.fromPartner})</td><td>${item.desc}</td><td style="color:#6841a5;font-weight:bold;">-${Number(item.amount).toLocaleString()} ريـال</td></tr>`;
+            });
+
+            if (!movRows) {
+                movRows = `<tr><td colspan="4" style="text-align:center;color:#6c757d;">لا توجد حركات مباشرة مسجلة باسم هذا الشريك</td></tr>`;
+            }
+
+            detailsHtml += `
+                <div style="border:1px solid #dee2e6; border-right:4px solid #0d6efd; border-radius:8px; padding:12px; margin-bottom:16px; background:#fcfdff;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px; border-bottom:1px solid #e9ecef; padding-bottom:6px;">
+                        <strong style="font-size:15px; color:#0b5ed7;">👤 سجل حركات الشريك: ${name} (نسبة الشراكة: ${(d.shareRate * 100).toFixed(2).replace(/\.00$/, '')}%)</strong>
+                    </div>
+                    <div class="table-responsive">
+                        <table style="min-width:480px; margin-top:4px;">
+                            <thead>
+                                <tr><th>التاريخ</th><th>نوع الحركة</th><th>البيان</th><th>الأثر المالي</th></tr>
+                            </thead>
+                            <tbody>${movRows}</tbody>
+                        </table>
+                    </div>
+                    <div style="margin-top:12px; background:#f8f9fa; border:1px solid #ced4da; border-right:4px solid #198754; border-radius:6px; padding:10px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                            <strong style="font-size:13px; color:#0b5ed7;">📌 خلاصة حساب الشريك (${name}):</strong>
+                            <div style="font-size:13px;">${statusStr}</div>
+                        </div>
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px; font-size:12px;">
+                            <div>الحصة من المصاريف: <strong>${d.requiredExp.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال</strong></div>
+                            <div>الحصة من الإيرادات: <strong>${d.requiredRev.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال</strong></div>
+                            <div>مدفوعات للمشروع: <strong>${d.totalPaid.toLocaleString()} ريـال</strong></div>
+                            <div>كاش مستلم: <strong>${d.receivedCash.toLocaleString()} ريـال</strong></div>
+                            <div>تسويات صادرة: <strong>${d.paidDirectlyToOthers.toLocaleString()} ريـال</strong></div>
+                            <div>تسويات واردة: <strong>${d.receivedDirectlyFromPartners.toLocaleString()} ريـال</strong></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        // If two or more partners selected, show direct settlements between them specifically
+        let betweenSelectedHtml = '';
+        if (selected.length >= 2) {
+            const mutual = partnerSettlements.filter(s => selected.includes(s.fromPartner) && selected.includes(s.toPartner));
+            let mutualRows = mutual.map(s => `
+                <tr>
+                    <td>${s.date}</td>
+                    <td>${s.fromPartner}</td>
+                    <td>${s.toPartner}</td>
+                    <td>${s.desc}</td>
+                    <td><strong>${Number(s.amount).toLocaleString()} ريـال</strong></td>
+                </tr>
+            `).join('');
+            if (!mutualRows) {
+                mutualRows = `<tr><td colspan="5" style="text-align:center;color:#6c757d;">لا توجد تسويات مباشرة بين الشركاء المحددين</td></tr>`;
+            }
+            betweenSelectedHtml = `
+                <div style="border:1px solid #d0bfff; border-right:4px solid #6841a5; border-radius:8px; padding:12px; margin-bottom:16px; background:#f8f5ff;">
+                    <strong style="color:#6841a5; font-size:14px;">🔁 التسويات المباشرة المتبادلة بين الشركاء المحددين:</strong>
+                    <div class="table-responsive">
+                        <table style="min-width:480px; margin-top:6px;">
+                            <thead><tr><th>التاريخ</th><th>الدافع</th><th>المستلم</th><th>البيان</th><th>المبلغ</th></tr></thead>
+                            <tbody>${mutualRows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        const combinedStatus = combinedNet > 0
+            ? `<span style="color:#dc3545;">صافي المطلوب عليهم للمشروع: ${combinedNet.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال</span>`
+            : combinedNet < 0
+                ? `<span style="color:#198754;">صافي المستحق لهم في ذمة المشروع: ${Math.abs(combinedNet).toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال</span>`
+                : `<span style="color:#6c757d;">صافي الحساب خالص تماماً</span>`;
+
+        const approvalSectionHtml = `
+            <div style="margin-top:16px; border:1.5px solid #adb5bd; border-radius:8px; padding:12px 14px; background:#fdfdfe; page-break-inside:avoid;">
+                <div style="font-size:13px; font-weight:bold; color:#1e293b; margin-bottom:6px;">✍️ إقرار ومصادقة على صحة الكشف:</div>
+                <p style="font-size:12px; color:#334155; line-height:1.7; margin-bottom:14px;">
+                    نقر ونصادق نحن الموقعين أدناه على صحة ومطابقة جميع القيود والحركات المالية والأرصدة الواردة في هذا الكشف حتى تاريخ صدوره، ويُعد هذا الكشف نهائياً ومعتمداً لدى الأطراف.
+                </p>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; font-size:12px; color:#1e293b; text-align:center;">
+                    <div style="border-top:1px dashed #94a3b8; padding-top:6px;">
+                        <strong>توقيع الشريك / المستلم</strong><br>
+                        <span style="color:#64748b;">الاسم: ${selected.join(' ، ')}</span>
+                    </div>
+                    <div style="border-top:1px dashed #94a3b8; padding-top:6px;">
+                        <strong>توقيع أمين الصندوق / المحاسب</strong><br>
+                        <span style="color:#64748b;">التوقيع: ............................</span>
+                    </div>
+                    <div style="border-top:1px dashed #94a3b8; padding-top:6px;">
+                        <strong>اعتماد ومصادقة الشركاء</strong><br>
+                        <span style="color:#64748b;">التاريخ: ${new Date().toLocaleDateString('ar-YE')}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        container.innerHTML = `
+            <div style="text-align:center; border-bottom:2px solid #0d6efd; padding-bottom:10px; margin-bottom:14px;">
+                <h3 style="color:#0b5ed7; font-size:18px; margin-bottom:4px;">${projectConfig.name}</h3>
+                <div style="font-size:14px; font-weight:bold; color:#333;">${titleLabel}</div>
+                <div style="font-size:11px; color:#6c757d; margin-top:3px;">تاريخ الإصدار: ${new Date().toLocaleDateString('ar-YE')}</div>
+            </div>
+            ${detailsHtml}
+            ${betweenSelectedHtml}
+            ${selected.length > 1 ? `
+                <div style="background:#e7f1ff; border:1px solid #b6d4fe; border-radius:8px; padding:12px; margin-top:12px; page-break-inside:avoid;">
+                    <strong style="color:#0b5ed7; font-size:14px; display:block; margin-bottom:6px;">📊 الخلاصة الإجمالية المجمعة للشركاء المحددين (${selected.length}):</strong>
+                    <div style="font-size:13px; line-height:1.8;">
+                        • إجمالي الحصة من المصاريف: <strong>${combinedExpShare.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال</strong><br>
+                        • إجمالي الحصة من الإيرادات: <strong>${combinedRevShare.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال</strong><br>
+                        • إجمالي المدفوع للمشروع: <strong>${combinedTotalPaid.toLocaleString()} ريـال</strong><br>
+                        • النتيجة المجمعة: <strong>${combinedStatus}</strong>
+                    </div>
+                </div>
+            ` : ''}
+            ${approvalSectionHtml}
+        `;
+    }
+
+    function exportPartnerStatementPDF() {
+        const selected = getSelectedStatementPartners();
+        if (!selected.length) { alert('الرجاء تحديد شريك واحد على الأقل.'); return; }
+        renderPartnerStatementPreview();
+        const sourceEl = document.getElementById('partnerStatementPrintableArea');
+        if (!sourceEl || !sourceEl.innerHTML.trim()) {
+            alert('لا توجد بيانات كشف لتصديرها.');
+            return;
+        }
+
+        const fileName = selected.length === 1
+            ? `كشف_حساب_${selected[0]}.pdf`
+            : `كشف_حساب_شركاء_محددون.pdf`;
+
+        const mainContainer = document.getElementById('pdfContent');
+        const modalEl = document.getElementById('partnerStatementModal');
+
+        // إنشاء حاوية طباعة في التدفق الطبيعي للصفحة (بدون position:fixed أو absolute)
+        const printHost = document.createElement('div');
+        printHost.id = 'tempPartnerPrintHost';
+        printHost.setAttribute('dir', 'rtl');
+        printHost.style.cssText = 'width: 100%; max-width: 780px; margin: 0 auto; background: #ffffff; color: #111111; padding: 12px; font-family: sans-serif;';
+        printHost.innerHTML = sourceEl.innerHTML;
+
+        printHost.querySelectorAll('.table-responsive').forEach(el => {
+            el.style.overflow = 'visible';
+            el.style.width = '100%';
+        });
+        printHost.querySelectorAll('table').forEach(tbl => {
+            tbl.style.minWidth = '100%';
+            tbl.style.width = '100%';
+            tbl.style.borderCollapse = 'collapse';
+        });
+
+        // إخفاء باقي عناصر الصفحة مؤقتاً حتى يصور html2canvas الحاوية الوحيدة الظاهرة
+        if (modalEl) modalEl.style.display = 'none';
+        if (mainContainer) mainContainer.style.display = 'none';
+        document.body.style.backgroundColor = '#ffffff';
+        document.body.appendChild(printHost);
+        window.scrollTo(0, 0);
+
+        const cleanup = () => {
+            if (printHost && printHost.parentNode) printHost.remove();
+            document.body.style.backgroundColor = '#f4f7f6';
+            if (mainContainer) mainContainer.style.display = '';
+            if (modalEl) modalEl.style.display = 'flex';
+        };
+
+        // انتظار إطارين للرسم لضمان اكتمال العرض على متصفح الهاتف قبل الالتقاط
+        requestAnimationFrame(() => {
+            setTimeout(() => {
+                const opt = {
+                    margin: 5,
+                    filename: fileName,
+                    image: { type: 'jpeg', quality: 0.95 },
+                    html2canvas: {
+                        scale: 1.5,
+                        useCORS: false,
+                        allowTaint: true,
+                        backgroundColor: '#ffffff',
+                        scrollX: 0,
+                        scrollY: 0
+                    },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+
+                html2pdf().set(opt).from(printHost).save().then(() => {
+                    cleanup();
+                    recordAudit('تصدير كشف حساب شريك PDF', selected.join(' ، '));
+                    saveData();
+                }).catch(err => {
+                    cleanup();
+                    alert('تعذر إنشاء ملف PDF تلقائياً، سيتم فتح نافذة الطباعة لحفظه كـ PDF.');
+                    window.print();
+                });
+            }, 250);
+        });
+    }
+
+    function exportPartnerStatementExcel() {
+        const selected = getSelectedStatementPartners();
+        if (!selected.length) { alert('الرجاء تحديد شريك واحد على الأقل.'); return; }
+
+        let rows = [];
+        rows.push([projectConfig.name]);
+        rows.push([selected.length === 1 ? `كشف حساب الشريك: ${selected[0]}` : `كشف حساب مجمع للشركاء: ${selected.join(' ، ')}`]);
+        rows.push(["تاريخ التصدير", new Date().toLocaleDateString('ar-YE')]);
+        rows.push([]);
+
+        rows.push(["--- ملخص أرصدة الشركاء المحددين ---"]);
+        rows.push(["اسم الشريك", "نسبة الشراكة", "الحصة من المصاريف", "الحصة من الإيرادات", "ما دفعه للمشروع", "كاش مستلم", "تسويات صادرة", "تسويات واردة", "النتيجة النهائية", "الحالة"]);
+
+        selected.forEach(name => {
+            const d = computePartnerAccountDetails(name);
+            const status = d.net > 0 ? "عليه للمشروع" : d.net < 0 ? "له في ذمة المشروع" : "خالص";
+            rows.push([
+                d.name,
+                (d.shareRate * 100) + "%",
+                d.requiredExp,
+                d.requiredRev,
+                d.totalPaid,
+                d.receivedCash,
+                d.paidDirectlyToOthers,
+                d.receivedDirectlyFromPartners,
+                d.net,
+                status
+            ]);
+        });
+
+        rows.push([]);
+        rows.push(["--- سجل الحركات التفصيلية للشركاء المحددين ---"]);
+        rows.push(["الشريك", "التاريخ", "نوع الحركة", "البيان", "المبلغ"]);
+
+        selected.forEach(name => {
+            const d = computePartnerAccountDetails(name);
+            d.directExpensesList.forEach(i => rows.push([name, i.date, "مصروف مدفوع من الشريك", i.desc, i.amount]));
+            d.directPaymentsList.forEach(i => rows.push([name, i.date, "دفعة نقدية للصندوق", i.desc, i.amount]));
+            d.receivedRevsList.forEach(i => rows.push([name, i.date, "إيراد / كاش مستلم", i.desc, -Math.abs(i.amount)]));
+            d.settlementsOutList.forEach(i => rows.push([name, i.date, `تسوية مدفوعة إلى ${i.toPartner}`, i.desc, i.amount]));
+            d.settlementsInList.forEach(i => rows.push([name, i.date, `تسوية مستلمة من ${i.fromPartner}`, i.desc, -Math.abs(i.amount)]));
+        });
+
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "كشف حساب الشريك");
+        const fileName = selected.length === 1
+            ? `كشف_حساب_${selected[0]}.xlsx`
+            : `كشف_حساب_شركاء_محددون.xlsx`;
+        XLSX.writeFile(wb, fileName);
+        recordAudit('تصدير كشف حساب شريك Excel', selected.join(' ، '));
+        saveData();
+    }
+
+    function sharePartnerStatementWhatsApp() {
+        const selected = getSelectedStatementPartners();
+        if (!selected.length) { alert('الرجاء تحديد شريك واحد على الأقل.'); return; }
+
+        if (selected.length === 1) {
+            sendPartnerSummary(selected[0]);
+            return;
+        }
+
+        let msg = `📑 *كشف حساب مجمع للشركاء المحددين*\n`;
+        msg += `📁 *المشروع:* ${projectConfig.name}\n`;
+        msg += `═══════════════════\n`;
+
+        let totalNet = 0;
+        selected.forEach(name => {
+            const d = computePartnerAccountDetails(name);
+            totalNet += d.net;
+            const st = d.net > 0
+                ? `عليه: *${d.net.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال*`
+                : d.net < 0
+                    ? `له: *${Math.abs(d.net).toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال*`
+                    : `*خالص تماماً*`;
+            msg += `👤 *${name}*: ${st}\n`;
+        });
+
+        msg += `═══════════════════\n`;
+        if (totalNet > 0) {
+            msg += `❗ *إجمالي المطلوب عليهم معاً:* *${totalNet.toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال*`;
+        } else if (totalNet < 0) {
+            msg += `✅ *إجمالي المستحق لهم معاً:* *${Math.abs(totalNet).toLocaleString(undefined, {maximumFractionDigits: 2})} ريـال*`;
+        } else {
+            msg += `⚪ *إجمالي الحساب المجمع خالص تماماً.*`;
+        }
+
+        window.open(`https://api.whatsapp.com/send?text=${encodeURI(msg)}`, '_blank');
+    }
+
+    function exportPDF() {
+        const element = document.getElementById('pdfContent');
+        const noExportElements = document.querySelectorAll('.no-export');
+        noExportElements.forEach(el => el.style.display = 'none');
+
+        const opt = {
+            margin:       5,
+            filename:     `${projectConfig.name}.pdf`,
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2 },
+            jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        html2pdf().set(opt).from(element).save().then(() => {
+            noExportElements.forEach(el => el.style.display = '');
+        });
+    }
+
+    function downloadPdfAndOpenWhatsApp() {
+        exportPDF();
+        let msg = `📋 تم تصدير كشف الحساب الخاص بـ: *${projectConfig.name}* بنجاح كملف PDF.`;
+        window.open(`https://api.whatsapp.com/send?text=${encodeURI(msg)}`, '_blank');
+    }
+
+    renderSystem();
+
+    (async function bootSupabaseSession() {
+        initSupabase();
+        if (!sbClient) return;
+        const { data: sess } = await sbClient.auth.getSession();
+        if (sess && sess.session) {
+            sbSession = sess.session;
+            updateCloudAuthUI();
+            await pullCloudState(true);
+            subscribeCloudRealtime();
+            setCloudBadge('ok', 'متصل ومزامن لحظياً');
+        }
+    })();
+</script>
+</body>
+</html>
