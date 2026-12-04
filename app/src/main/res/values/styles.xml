@@ -1,4 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.AccountingApp" parent="Theme.AppCompat.Light.NoActionBar">
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#0B5ED7</item>
+        <item name="colorPrimaryDark">#084298</item>
+        <item name="colorAccent">#198754</item>
     </style>
 </resources>
